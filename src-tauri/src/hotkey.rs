@@ -80,7 +80,17 @@ pub fn spawn(
         let mut pressed: HashSet<u16> = HashSet::new();
         let mut captured: HashSet<u16> = HashSet::new();
         let mut active = [false; 2];
+        let mut was_capturing = false;
         for (code, down) in rx {
+            let capturing = capture.lock().unwrap().is_some();
+            if capturing != was_capturing {
+                // a capture starts or ends: forget keys and hold states from before, they may have
+                // been released unseen (focus change, lock screen), which would block the new hotkey
+                pressed.clear();
+                captured.clear();
+                active = [false; 2];
+                was_capturing = capturing;
+            }
             // key auto-repeat sends repeated key-down events: only the first one counts
             if down && !pressed.insert(code) {
                 continue;
@@ -98,10 +108,10 @@ pub fn spawn(
                         continue;
                     }
                     captured.insert(code);
-                } else if pressed.is_empty() && !captured.is_empty() {
+                } else if !captured.is_empty() && captured.iter().all(|k| !pressed.contains(k)) {
                     let mut codes: Vec<u16> = captured.drain().collect();
                     codes.sort();
-                    let _ = tx.send(codes); // everything released: the held combination
+                    let _ = tx.send(codes); // all captured keys released: the held combination
                 }
                 continue;
             }
