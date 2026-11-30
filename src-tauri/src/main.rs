@@ -26,8 +26,6 @@ const MIN_RECORDING_MS: u128 = 300;
 const VK_RETURN: u16 = 0x0D;
 const OVERLAY_W: f64 = 312.0;
 const OVERLAY_H: f64 = 173.0;
-/// distance of the overlay above the bottom edge of the screen (taskbar)
-const OVERLAY_BOTTOM: f64 = 56.0;
 
 pub struct AppState {
     settings: Mutex<Settings>,
@@ -100,7 +98,25 @@ fn emit_state(app: &AppHandle, state: &str, message: Option<&str>) {
     let _ = app.emit("voiceo://state", json!({ "state": state, "message": message }));
 }
 
-/// Places the overlay bottom-centre on the primary screen, above the taskbar.
+/// Bottom edge of the primary screen's work area (above a taskbar docked at the bottom, else the screen edge).
+#[cfg(windows)]
+fn work_area_bottom() -> Option<(i32, i32, i32)> {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::UI::WindowsAndMessaging::{SystemParametersInfoW, SPI_GETWORKAREA, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS};
+    let mut rect = RECT::default();
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETWORKAREA,
+            0,
+            Some(&mut rect as *mut RECT as *mut std::ffi::c_void),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .ok()?;
+    }
+    Some((rect.left, rect.right, rect.bottom))
+}
+
+/// Places the overlay bottom-centre on the primary screen, on the bottom edge of the work area.
 fn show_overlay(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("overlay") {
         if let Ok(Some(m)) = w.primary_monitor() {
@@ -108,8 +124,9 @@ fn show_overlay(app: &AppHandle) {
             let (mp, ms) = (m.position(), m.size());
             let ow = (OVERLAY_W * scale) as i32;
             let oh = (OVERLAY_H * scale) as i32;
-            let x = mp.x + (ms.width as i32 - ow) / 2;
-            let y = mp.y + ms.height as i32 - oh - (OVERLAY_BOTTOM * scale) as i32;
+            let (left, right, bottom) = work_area_bottom().unwrap_or((mp.x, mp.x + ms.width as i32, mp.y + ms.height as i32));
+            let x = left + (right - left - ow) / 2;
+            let y = bottom - oh;
             let _ = w.set_position(PhysicalPosition::new(x, y));
         }
         let _ = w.show();
@@ -287,8 +304,10 @@ fn run_pipeline(
     let s = st.settings.lock().unwrap().clone();
 
     let mut pcm = audio::resample(&samples, rate);
-    if audio::peak(&pcm) < s.silence_threshold {
-        return Ok(None);
+    let peak = audio::peak(&pcm);
+    hotkey::diag(&format!("recorded {:.1}s, peak {peak:.4}", pcm.len() as f32 / 16_000.0));
+    if peak < s.silence_threshold {
+        return Err("Kein Ton aufgenommen. Mikrofon prüfen".into());
     }
     if s.highpass {
         audio::highpass(&mut pcm);
@@ -296,7 +315,7 @@ fn run_pipeline(
     if s.trim_silence {
         match audio::vad_soft(&pcm) {
             Some(p) => pcm = p,
-            None => return Ok(None), // no real speech
+            None => return Err("Keine Sprache erkannt".into()),
         }
     }
     if s.normalize {
@@ -312,9 +331,10 @@ fn run_pipeline(
     }
     terms.reverse(); // newest first: the prompt budget favors recent terms
     let raw = groq::transcribe(&st.http, &s, wav, &terms)?;
+    hotkey::diag(&format!("transcribed {} chars", raw.chars().count()));
     let lower = raw.to_lowercase();
     if raw.is_empty() || groq::is_prompt_echo(&raw) || (raw.chars().count() < 90 && HALLUCINATIONS.iter().any(|h| lower.contains(h))) {
-        return Ok(None);
+        return Err("Keine Sprache erkannt".into());
     }
 
     let words = raw.split_whitespace().count() as u32;

@@ -14,6 +14,20 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 pub type Capture = std::sync::Arc<Mutex<Option<mpsc::Sender<Vec<u16>>>>>;
 
+
+/// Diagnostic log next to settings.json. Only hotkey-capture and hotkey-match events are written,
+/// never ordinary typing.
+pub fn diag(msg: &str) {
+    use std::io::Write;
+    if let Ok(dir) = std::env::var("APPDATA") {
+        let path = std::path::Path::new(&dir).join("dev.voiceo.app").join("hotkey.log");
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+            let _ = writeln!(f, "{ts} {msg}");
+        }
+    }
+}
+
 const VK_ESCAPE: u16 = 0x1B;
 const LLKHF_INJECTED: u32 = 0x10;
 
@@ -111,6 +125,7 @@ pub fn spawn(
                 } else if !captured.is_empty() && captured.iter().all(|k| !pressed.contains(k)) {
                     let mut codes: Vec<u16> = captured.drain().collect();
                     codes.sort();
+                    diag(&format!("capture done {codes:?}"));
                     let _ = tx.send(codes); // all captured keys released: the held combination
                 }
                 continue;
@@ -123,6 +138,7 @@ pub fn spawn(
             for (idx, hk) in hotkeys.iter().enumerate().take(2) {
                 let all_down = !hk.is_empty() && hk.iter().all(|k| pressed.contains(k));
                 if all_down && !active[idx] {
+                    diag(&format!("hotkey {idx} pressed {hk:?}"));
                     active[idx] = true;
                     on_event(idx, true);
                 } else if !all_down && active[idx] {
@@ -136,9 +152,11 @@ pub fn spawn(
 }
 
 pub fn wait_capture(capture: &Capture, timeout: Duration) -> Result<Vec<u16>, String> {
+    diag("capture start");
     let (tx, rx) = mpsc::channel();
     *capture.lock().unwrap() = Some(tx);
     let res = rx.recv_timeout(timeout);
+    diag(&format!("capture end {res:?}"));
     *capture.lock().unwrap() = None;
     res.map_err(|_| "Keine Taste erkannt".to_string())
 }

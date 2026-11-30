@@ -16,7 +16,7 @@
 <script>
 (() => {
   const W = 380, H = 210, K = 0.82;               // K scales the whole overlay down
-  const BW = 236, BH = 62, BR = 22, GAP = 30;           // bubble
+  const BW = 236, BH = 62, BR = 22, GAP = 6;            // bubble (GAP = distance to the bottom edge)
   const REST_TOP = H - GAP - BH, CX = W / 2;
   const HIDDEN = BH + GAP + 14;                         // offset that parks the bubble below the edge
   const BARS = 17, BAR_W = 4, BAR_GAP = 5, BAR_MAX = 38, BAR_MIN = 4;
@@ -109,7 +109,6 @@
       }
       ctx.lineTo(CX + half + 40, H); ctx.closePath();
       ctx.fillStyle = FILL; ctx.fill();
-      ctx.strokeStyle = EDGE; ctx.lineWidth = 1; ctx.stroke();
     }
     // wobbling sheet after the break-through
     if (ripple > 0.15) {
@@ -133,7 +132,6 @@
     ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
     rr(x, top, BW, BH, BR); ctx.fillStyle = FILL; ctx.fill();
     ctx.restore();
-    rr(x + 0.5, top + 0.5, BW - 1, BH - 1, BR); ctx.strokeStyle = EDGE; ctx.lineWidth = 1; ctx.stroke();
 
     const showBars = state === "listening" || (state === "thinking" && !message);
     labelAlpha += ((showBars ? 0 : 1) - labelAlpha) * 0.22;
