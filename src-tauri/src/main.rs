@@ -26,6 +26,8 @@ const MIN_RECORDING_MS: u128 = 300;
 const VK_RETURN: u16 = 0x0D;
 const OVERLAY_W: f64 = 312.0;
 const OVERLAY_H: f64 = 173.0;
+/// distance of the overlay from the bottom edge of the work area (logical px)
+const OVERLAY_LIFT: f64 = 22.0;
 
 pub struct AppState {
     settings: Mutex<Settings>,
@@ -126,7 +128,7 @@ fn show_overlay(app: &AppHandle) {
             let oh = (OVERLAY_H * scale) as i32;
             let (left, right, bottom) = work_area_bottom().unwrap_or((mp.x, mp.x + ms.width as i32, mp.y + ms.height as i32));
             let x = left + (right - left - ow) / 2;
-            let y = bottom - oh;
+            let y = bottom - oh - (OVERLAY_LIFT * scale) as i32;
             let _ = w.set_position(PhysicalPosition::new(x, y));
         }
         let _ = w.show();

@@ -80,7 +80,7 @@ impl Default for Settings {
             trim_silence: true,
             history_limit: 100,
             input_device: String::new(),
-            normalize: false,
+            normalize: true,
             highpass: false,
             auto_learn: true,
             theme: "system".into(),

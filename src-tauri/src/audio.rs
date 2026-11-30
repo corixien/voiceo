@@ -51,6 +51,7 @@ fn run(
                 .and_then(|mut d| d.find(|x| x.name().map(|n| n == device).unwrap_or(false)))
         };
         let dev = named
+            .or_else(builtin_input)
             .or_else(|| host.default_input_device())
             .ok_or("Kein Mikrofon gefunden")?;
         let cfg = dev.default_input_config().map_err(|e| e.to_string())?;
@@ -153,6 +154,22 @@ fn bands(win: &[f32], rate: u32) -> [f32; BAND_COUNT] {
 }
 
 /// All recording devices known to WASAPI (the default one is chosen with an empty setting).
+/// The laptop's own microphone (Realtek/Intel array). Virtual cables, line inputs and headsets
+/// are skipped: the Windows default recording device is often one of those and records silence.
+pub fn builtin_input() -> Option<cpal::Device> {
+    const WANTED: [&str; 4] = ["mikrofonarray", "microphone array", "mikrofon", "microphone"];
+    const SKIP: [&str; 7] = ["cable", "wo mic", "stereomix", "stereo mix", "line", "audiobox", "headset"];
+    let devices: Vec<cpal::Device> = cpal::default_host().input_devices().ok()?.collect();
+    let name = |d: &cpal::Device| d.name().unwrap_or_default().to_lowercase();
+    devices
+        .iter()
+        .find(|d| {
+            let n = name(d);
+            WANTED.iter().any(|w| n.contains(w)) && !SKIP.iter().any(|s| n.contains(s))
+        })
+        .cloned()
+}
+
 pub fn list_inputs() -> Vec<String> {
     cpal::default_host()
         .input_devices()
