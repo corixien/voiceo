@@ -1,26 +1,29 @@
 # Voiceo
 
-Voice dictation for Linux powered by Groq. Hold a hotkey, speak, text appears at your cursor.
+Voice dictation for Windows powered by Groq. Hold a hotkey, speak, text appears at your cursor.
 
 - Whisper large-v3 on Groq for transcription, then an LLM cleanup (punctuation, fillers, modes)
-- Overlay bubble with reactive spectrum bars and the Voi mascot (wlr-layer-shell, never steals focus)
-- Learns from your corrections: a searchable list of corrections and terms, filled automatically from edits you make after dictating (AT-SPI) or by hand
-- Wayland-friendly: global hotkey via evdev (any key combination, Esc = off), insertion by clipboard paste or layout-aware typing via uinput
+- Overlay bubble with reactive spectrum bars and the Voi mascot (transparent, click-through, never takes focus)
+- Learns from your corrections: a searchable list of corrections and terms, filled automatically from edits you make after dictating (UI Automation) or by hand
+- Global hotkey via a low-level keyboard hook (any key combination, Esc = off), insertion by clipboard paste (Ctrl+V) or simulated keystrokes (SendInput, layout independent)
 - Retries Groq rate limits and network errors automatically; a failed dictation can be repeated from the tray without speaking again
-- Built-in laptop microphone by default, other devices selectable
+- Starts with Windows, minimized to the tray
 - German and English UI, themes, font choice
 
-## Setup (Fedora/KDE)
+## Setup (Windows 10/11)
 
-```bash
-sudo dnf install webkit2gtk4.1-devel gtk3-devel gtk-layer-shell-devel alsa-lib-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel wl-clipboard python3-gobject at-spi2-core
+Requirements: [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain) and the Visual Studio Build Tools with the "Desktop development with C++" workload. WebView2 is already part of Windows 10/11.
+
+```powershell
 npm install
-npm run dev
+npm run tauri build
 ```
 
-On first start Voiceo asks once (polkit password prompt) to grant access to the keyboard and `/dev/uinput` via a udev rule. No re-login needed. Get a free API key at console.groq.com and paste it in Settings.
+The build produces an installer in `src-tauri\target\release\bundle\nsis\`. Run it once; Voiceo then starts with Windows, minimized to the tray. Open it from the tray icon to enter your Groq API key (free at console.groq.com) and check the status list on the General page.
 
-Pick a rarely used hotkey (default: Right Ctrl). Combinations like Ctrl+Alt+Space are often claimed by other apps.
+Development: `npm run tauri dev`.
+
+Pick a rarely used hotkey (default: right Ctrl). Combinations like Ctrl+Alt+Space are often claimed by other programs.
 
 ## Android
 
@@ -32,9 +35,9 @@ Pick a rarely used hotkey (default: Right Ctrl). Combinations like Ctrl+Alt+Spac
 - With "keep in clipboard" off, text is inserted with ACTION_SET_TEXT and the clipboard is never touched (keyboard clipboard histories would record a paste).
 - Build: `cd android && ./gradlew :app:assembleDebug` (JDK 17-25, Android SDK in `local.properties`). Releases are signed with `VOICEO_KEYSTORE*` env vars.
 
-## Learning in Electron apps (Claude Desktop, VS Code, ...)
+## Learning in other apps
 
-Chromium/Electron apps only expose their text fields to AT-SPI when started with `--force-renderer-accessibility` (the accessibility bus flag alone is not enough, tested with Electron 44). Add the flag to the app's launcher, e.g. a copy of `com.anthropic.Claude.desktop` in `~/.local/share/applications` with `Exec=claude-desktop --force-renderer-accessibility %U`, then restart the app. Firefox and Qt/GTK apps need nothing.
+Learning reads the text field Voiceo inserted into through Windows UI Automation. Standard edit controls, browsers and Electron apps (Claude Desktop, VS Code, ...) expose their text this way. Password fields are never read.
 
 ## Quality tooling
 

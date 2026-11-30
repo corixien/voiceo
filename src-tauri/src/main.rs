@@ -7,22 +7,27 @@ mod groq;
 mod hotkey;
 mod learn;
 mod output;
-mod setup;
-mod typing;
 mod watch;
 
 use config::{HistoryItem, Settings};
 use learn::Learned;
 use serde_json::json;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, State, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 const MIN_RECORDING_MS: u128 = 300;
+/// Windows virtual-key code of Enter
+const VK_RETURN: u16 = 0x0D;
+const OVERLAY_W: f64 = 312.0;
+const OVERLAY_H: f64 = 173.0;
+/// distance of the overlay above the bottom edge of the screen (taskbar)
+const OVERLAY_BOTTOM: f64 = 56.0;
 
 pub struct AppState {
     settings: Mutex<Settings>,
@@ -30,9 +35,7 @@ pub struct AppState {
     recorder: Mutex<Option<audio::Recorder>>,
     busy: AtomicBool,
     capture: hotkey::Capture,
-    keyboard: Mutex<Option<output::VirtualKb>>,
-    keyboard_err: Mutex<Option<String>>,
-    keyboards: Arc<AtomicUsize>,
+    hook: AtomicBool,
     history: Mutex<Vec<HistoryItem>>,
     learned: Mutex<Vec<Learned>>,
     last_text: Mutex<String>,
@@ -57,62 +60,59 @@ fn off_runtime<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
     std::thread::spawn(f).join().expect("worker thread")
 }
 
-/// Starts hotkey listeners and the virtual keyboard if not yet available. Safe to call repeatedly.
+/// Starts the global hotkey hook. Called once at startup.
 fn init_input(app: &AppHandle) -> bool {
     let st = app.state::<AppState>();
-    {
-        let handle = app.clone();
-        let h2 = app.clone();
-        hotkey::spawn(
-            move || {
-                let s = h2.state::<AppState>();
-                let s = s.settings.lock().unwrap();
-                vec![s.hotkey.clone(), s.learn_hotkey.clone()]
-            },
-            st.capture.clone(),
-            move |idx, pressed| {
-                if idx == 0 {
-                    on_hotkey(&handle, pressed)
-                } else if !pressed {
-                    let h = handle.clone();
-                    std::thread::spawn(move || learn_from_selection(&h));
-                }
-            },
-            {
-                let h = app.clone();
-                move |code| {
-                    // Enter = message/URL submitted: finalize what the user did to the dictated text
-                    if code == 28 || code == 96 {
-                        if let Some(w) = h.state::<AppState>().watcher.lock().unwrap().as_ref() {
-                            w.submit();
-                        }
+    let handle = app.clone();
+    let h2 = app.clone();
+    let ok = hotkey::spawn(
+        move || {
+            let s = h2.state::<AppState>();
+            let s = s.settings.lock().unwrap();
+            vec![s.hotkey.clone(), s.learn_hotkey.clone()]
+        },
+        st.capture.clone(),
+        move |idx, pressed| {
+            if idx == 0 {
+                on_hotkey(&handle, pressed)
+            } else if !pressed {
+                let h = handle.clone();
+                std::thread::spawn(move || learn_from_selection(&h));
+            }
+        },
+        {
+            let h = app.clone();
+            move |code| {
+                // Enter = message/line submitted: finalize what the user did to the dictated text
+                if code == VK_RETURN {
+                    if let Some(w) = h.state::<AppState>().watcher.lock().unwrap().as_ref() {
+                        w.submit();
                     }
                 }
-            },
-            st.keyboards.clone(),
-        );
-    }
-    let mut kb = st.keyboard.lock().unwrap();
-    if kb.is_none() {
-        match output::VirtualKb::new() {
-            Ok(k) => {
-                *kb = Some(k);
-                *st.keyboard_err.lock().unwrap() = None;
             }
-            Err(e) => *st.keyboard_err.lock().unwrap() = Some(e),
-        }
-    }
-    st.keyboards.load(Ordering::SeqCst) > 0 && kb.is_some()
+        },
+    );
+    st.hook.store(ok, Ordering::SeqCst);
+    ok
 }
 
 fn emit_state(app: &AppHandle, state: &str, message: Option<&str>) {
     let _ = app.emit("voiceo://state", json!({ "state": state, "message": message }));
 }
 
+/// Places the overlay bottom-centre on the primary screen, above the taskbar.
 fn show_overlay(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("overlay") {
-        let r = w.show();
-        let _ = r;
+        if let Ok(Some(m)) = w.primary_monitor() {
+            let scale = m.scale_factor();
+            let (mp, ms) = (m.position(), m.size());
+            let ow = (OVERLAY_W * scale) as i32;
+            let oh = (OVERLAY_H * scale) as i32;
+            let x = mp.x + (ms.width as i32 - ow) / 2;
+            let y = mp.y + ms.height as i32 - oh - (OVERLAY_BOTTOM * scale) as i32;
+            let _ = w.set_position(PhysicalPosition::new(x, y));
+        }
+        let _ = w.show();
     }
 }
 
@@ -134,6 +134,20 @@ fn hide_overlay_later(app: &AppHandle, ms: u64) {
             }
         }
     });
+}
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// Registers or removes Voiceo's entry in the Windows start-up list (started minimized to the tray).
+fn apply_autostart(app: &AppHandle, on: bool) {
+    let al = app.autolaunch();
+    let _ = if on { al.enable() } else { al.disable() };
 }
 
 fn start_recording(app: &AppHandle) {
@@ -321,9 +335,7 @@ fn run_pipeline(
     text = learn::apply(&text, &learned);
     *st.last_text.lock().unwrap() = text.clone();
 
-    let mut kb = st.keyboard.lock().unwrap();
-    let deliver_warn = output::deliver(&s, &mut kb, &text)?;
-    drop(kb);
+    let deliver_warn = output::deliver(&s, &text)?;
     if s.auto_learn {
         if let Some(w) = st.watcher.lock().unwrap().as_ref() {
             w.track(&text);
@@ -400,18 +412,11 @@ fn learn_from_selection(app: &AppHandle) {
     if last.is_empty() {
         return flash(app, "error", "Noch kein Diktat zum Lernen", 2000);
     }
-    let copied = {
-        let mut kb = st.keyboard.lock().unwrap();
-        match kb.as_mut() {
-            Some(k) => k.copy(),
-            None => Err("uinput fehlt".into()),
-        }
-    };
-    if let Err(e) = copied {
+    if let Err(e) = output::copy_selection() {
         return flash(app, "error", &e, 2400);
     }
     std::thread::sleep(Duration::from_millis(220));
-    let corrected = match output::wl_paste() {
+    let corrected = match output::clipboard_text() {
         Ok(t) => t.trim().to_string(),
         Err(e) => return flash(app, "error", &e, 2400),
     };
@@ -450,8 +455,9 @@ fn get_settings(state: State<AppState>) -> Settings {
 }
 
 #[tauri::command]
-fn save_settings(state: State<AppState>, settings: Settings) -> Result<(), String> {
+fn save_settings(app: AppHandle, state: State<AppState>, settings: Settings) -> Result<(), String> {
     settings.save(&state.settings_path())?;
+    apply_autostart(&app, settings.autostart);
     *state.settings.lock().unwrap() = settings;
     Ok(())
 }
@@ -474,18 +480,6 @@ fn test_api(state: State<AppState>, key: String) -> Result<String, String> {
     Ok(n.to_string())
 }
 
-#[tauri::command(async)]
-fn run_setup(app: AppHandle) -> Result<bool, String> {
-    off_runtime(setup::run)?;
-    for _ in 0..10 {
-        std::thread::sleep(Duration::from_millis(400));
-        if init_input(&app) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
 #[tauri::command]
 fn list_inputs() -> Vec<String> {
     audio::list_inputs()
@@ -506,57 +500,21 @@ fn clear_history(state: State<AppState>) {
 #[tauri::command]
 fn system_status(state: State<AppState>) -> serde_json::Value {
     json!({
-        "keyboards": state.keyboards.load(Ordering::SeqCst),
-        "uinput": state.keyboard.lock().unwrap().is_some(),
-        "uinput_error": state.keyboard_err.lock().unwrap().clone(),
-        "wl_copy": output::wl_copy_available(),
-        "atspi": state.watcher.lock().unwrap().is_some(),
+        "hook": state.hook.load(Ordering::SeqCst),
+        "learn": state.watcher.lock().unwrap().is_some(),
         "api_key": !state.settings.lock().unwrap().api_key.trim().is_empty(),
     })
 }
 
-/// Wayland resolves the app icon through a .desktop file matching the app id ("voiceo").
-fn install_desktop_entry() {
-    // A debug binary loads its UI from the dev server (127.0.0.1:1430) and shows "connection refused"
-    // when launched from the menu, so only release builds may own the desktop entry.
-    if cfg!(debug_assertions) {
-        return;
-    }
-    let Some(home) = std::env::var_os("HOME") else { return };
-    let home = std::path::PathBuf::from(home);
-    let Ok(exe) = std::env::current_exe() else { return };
-    let apps = home.join(".local/share/applications");
-    let icons = home.join(".local/share/icons/hicolor/512x512/apps");
-    let _ = std::fs::create_dir_all(&apps);
-    let _ = std::fs::create_dir_all(&icons);
-    let _ = std::fs::write(icons.join("voiceo.png"), include_bytes!("../icons/icon.png"));
-    let desktop = format!(
-        "[Desktop Entry]\nType=Application\nName=Voiceo\nComment=Voice dictation powered by Groq\nExec={}\nIcon=voiceo\nTerminal=false\nCategories=Utility;AudioVideo;\nStartupWMClass=voiceo\n",
-        exe.display()
-    );
-    let path = apps.join("voiceo.desktop");
-    if std::fs::read_to_string(&path).map(|old| old != desktop).unwrap_or(true) {
-        let _ = std::fs::write(&path, desktop);
-        let _ = std::process::Command::new("update-desktop-database").arg(&apps).status();
-    }
-}
-
 fn main() {
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-    }
-
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
         .setup(|app| {
             let dir = app.path().app_config_dir()?;
             std::fs::create_dir_all(&dir)?;
             let settings = Settings::load(&dir.join("settings.json"));
             let history = config::load_history(&dir.join("history.json"));
-            let (kb, kb_err) = match output::VirtualKb::new() {
-                Ok(k) => (Some(k), None),
-                Err(e) => (None, Some(e)),
-            };
-            let capture: hotkey::Capture = Arc::new(Mutex::new(None));
             let mut learned = learn::load(&dir.join("learned.json"));
             let mut settings = settings;
             if !settings.dictionary.is_empty() {
@@ -567,15 +525,16 @@ fn main() {
                 learn::save(&dir.join("learned.json"), &learned);
                 let _ = settings.save(&dir.join("settings.json"));
             }
+            let has_key = !settings.api_key.trim().is_empty();
+            let autostart = settings.autostart;
+            let auto_learn = settings.auto_learn;
             app.manage(AppState {
                 settings: Mutex::new(settings),
                 dir,
                 recorder: Mutex::new(None),
                 busy: AtomicBool::new(false),
-                capture: capture.clone(),
-                keyboard: Mutex::new(kb),
-                keyboard_err: Mutex::new(kb_err),
-                keyboards: Arc::new(AtomicUsize::new(0)),
+                capture: Arc::new(Mutex::new(None)),
+                hook: AtomicBool::new(false),
                 history: Mutex::new(history),
                 learned: Mutex::new(learned),
                 last_text: Mutex::new(String::new()),
@@ -583,71 +542,43 @@ fn main() {
                 watcher: Mutex::new(None),
                 http: groq::client(),
             });
+            // Windows are created here (not from tauri.conf.json) so the app state exists before the
+            // first page asks for settings.
+            for wc in &app.config().app.windows {
+                tauri::WebviewWindowBuilder::from_config(app, wc)?.build()?;
+            }
 
             let handle = app.handle().clone();
-            std::thread::spawn(move || {
-                if init_input(&handle) {
-                    return;
-                }
-                // first run: ask once for the one-time system setup (polkit prompt)
-                let marker = handle.state::<AppState>().dir.join("setup-attempted");
-                if marker.exists() {
-                    return;
-                }
-                let _ = std::fs::write(&marker, "1");
-                if setup::run().is_ok() {
-                    for _ in 0..10 {
-                        std::thread::sleep(Duration::from_millis(400));
-                        if init_input(&handle) {
-                            break;
-                        }
-                    }
-                }
-                let _ = handle.emit("voiceo://setup", ());
-            });
+            apply_autostart(&handle, autostart);
+            init_input(&handle);
 
-            // Overlay: wlr-layer-shell surface (never focused, anchored to the screen bottom).
+            // Overlay: transparent, never focused, click-through
             if let Some(w) = app.get_webview_window("overlay") {
-                if let Ok(gw) = w.gtk_window() {
-                    use gtk::prelude::{GtkWindowExt, WidgetExt};
-                    use gtk_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
-                    if gtk_layer_shell::is_supported() {
-                        gw.init_layer_shell();
-                        gw.set_layer(Layer::Overlay);
-                        gw.set_keyboard_mode(KeyboardMode::None);
-                        gw.set_anchor(Edge::Bottom, true);
-                        gw.set_namespace("voiceo-overlay");
-                        gw.set_exclusive_zone(-1);
-                    }
-                    gw.set_accept_focus(false);
-                    gw.set_focus_on_map(false);
-                    gw.set_skip_taskbar_hint(true);
-                    gw.set_size_request(312, 173);
-                    gw.set_default_size(312, 173);
-                    gw.realize();
-                    if let Some(gdk_win) = gw.window() {
-                        gdk_win.set_pass_through(true);
-                    }
-                }
+                let _ = w.set_ignore_cursor_events(true);
             }
 
             {
                 let h = app.handle().clone();
                 let _ = groq::NOTIFY.set(Box::new(move |msg| emit_state(&h, "thinking", Some(msg))));
             }
-            install_desktop_entry();
 
-            // AT-SPI watcher: learns from edits the user makes to dictated text
-            if app.state::<AppState>().settings.lock().unwrap().auto_learn {
+            // Learning from edits (UI Automation)
+            if auto_learn {
                 let h = app.handle().clone();
-                let dir = app.state::<AppState>().dir.clone();
-                let watcher = watch::spawn(&dir, move |orig, fin| {
+                let watcher = watch::spawn(move |orig, fin| {
                     let h = h.clone();
                     std::thread::spawn(move || {
                         learn_from_edit(&h, &orig, &fin);
                     });
                 });
                 *app.state::<AppState>().watcher.lock().unwrap() = watcher;
+            }
+
+            // Started by Windows (autostart) = minimized to the tray. Without an API key the
+            // settings window is shown anyway, so the user can enter it.
+            let minimized = std::env::args().any(|a| a == "--minimized");
+            if !(minimized && has_key) {
+                show_main(&handle);
             }
 
             // tray
@@ -660,12 +591,7 @@ fn main() {
                 .tooltip("Voiceo")
                 .menu(&menu)
                 .on_menu_event(|app, ev| match ev.id.as_ref() {
-                    "show" => {
-                        if let Some(w) = app.get_webview_window("main") {
-                            let _ = w.show();
-                            let _ = w.set_focus();
-                        }
-                    }
+                    "show" => show_main(app),
                     "retry" => {
                         let st = app.state::<AppState>();
                         let failed = st.failed.lock().unwrap().take();
@@ -699,7 +625,6 @@ fn main() {
             get_history,
             clear_history,
             system_status,
-            run_setup,
             get_learned,
             add_learned,
             delete_learned,

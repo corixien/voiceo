@@ -286,23 +286,13 @@ async function refreshStatus() {
   const pc = window.platformChecks ? await window.platformChecks(s) : null;   // Android supplies its own checks
   const checks = pc ? pc.checks : [
     [s.api_key, t("chk.key"), s.api_key ? t("chk.key.ok") : t("chk.key.bad")],
-    [s.keyboards > 0, t("chk.hotkey"), s.keyboards > 0 ? t("chk.hotkey.ok", { n: s.keyboards }) : t("chk.hotkey.bad")],
-    [s.wl_copy, t("chk.clip"), s.wl_copy ? t("chk.clip.ok") : t("chk.clip.bad")],
-    [s.uinput, t("chk.paste"), s.uinput ? t("chk.paste.ok") : t("chk.paste.bad")],
-    [s.atspi, t("chk.learn"), s.atspi ? t("chk.learn.ok") : t("chk.learn.bad")],
+    [s.hook, t("chk.hotkey"), s.hook ? t("chk.hotkey.ok") : t("chk.hotkey.bad")],
+    [true, t("chk.insert"), t("chk.insert.ok")],
+    [s.learn, t("chk.learn"), s.learn ? t("chk.learn.ok") : t("chk.learn.bad")],
   ];
-  const needSetup = pc ? pc.needSetup : !(s.keyboards > 0 && s.uinput);
   $("#checks").innerHTML = checks.map(([ok, name, d]) => `
-    <div class="check"><span class="dot ${ok ? "ok" : "bad"}"></span><div><b>${name}</b><small>${d}</small></div></div>`).join("")
-    + (needSetup ? `<div class="check"><button class="btn primary" id="run-setup">${t("setup")}</button><small>${t("setup.hint")}</small></div>` : "");
-  const rs = $("#run-setup");
-  if (rs) rs.onclick = async () => {
-    rs.disabled = true; rs.textContent = t("setting-up");
-    try { const ok = await invoke("run_setup"); toast(ok ? t("setup.done") : t("setup.retry")); }
-    catch (e) { toast(String(e)); }
-    refreshStatus(); renderHotkey();
-  };
-  const core = pc ? pc.core : checks.slice(0, 4).every((c) => c[0]);
+    <div class="check"><span class="dot ${ok ? "ok" : "bad"}"></span><div><b>${name}</b><small>${d}</small></div></div>`).join("");
+  const core = pc ? pc.core : checks.slice(0, 2).every((c) => c[0]);
   $("#mini-dot").className = "dot " + (core ? "ok" : "bad");
   $("#mini-text").textContent = core ? t("ready") : t("incomplete");
 }
@@ -358,8 +348,9 @@ addEventListener("resize", moveIndicator);
   } catch (_) {}
   bind(); applyI18n(); renderModes(); renderHotkey(); refreshStatus(); moveIndicator();
   renderLearned(await invoke("get_learned"));
+  // the hotkey hook and learning start a moment after the window: keep the status list current
+  setInterval(refreshStatus, 3000);
   listen("voiceo://history", renderHistory);
   listen("voiceo://learned", async () => { renderLearned(await invoke("get_learned")); mascot.react("learned", 1600, true); });
-  listen("voiceo://setup", () => { refreshStatus(); renderHotkey(); });
   document.fonts?.ready.then(() => { moveIndicator(); placeSegs(); });
 })();

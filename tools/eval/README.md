@@ -12,9 +12,9 @@ Backtest for Voiceo's pipeline: fixed corpus with ground truth, TTS audio in two
 
 ## Setup
 Data lives outside the repo (set `EVAL_DIR`, default is the session scratchpad):
-1. Piper TTS: release `2023.11.14-2` `piper_linux_x86_64.tar.gz` from github.com/rhasspy/piper, voices `de_DE-thorsten-medium`, `de_DE-thorsten_emotional-medium`, `en_US-lessac-medium` (.onnx and .onnx.json) from huggingface.co/rhasspy/piper-voices, all unpacked into `$EVAL_DIR/tts`.
+1. Piper TTS: release `2023.11.14-2` `piper_windows_amd64.zip` from github.com/rhasspy/piper, voices `de_DE-thorsten-medium`, `de_DE-thorsten_emotional-medium`, `en_US-lessac-medium` (.onnx and .onnx.json) from huggingface.co/rhasspy/piper-voices, all unpacked into `$EVAL_DIR/tts`.
 2. `python3 gen_audio.py $EVAL_DIR/tts $EVAL_DIR/audio` (and `gen_audio2.py ... audio2`).
-3. Needs `numpy`, `scipy`, `requests`; the Groq key is read from `~/.config/dev.voiceo.app/settings.json`.
+3. Needs `numpy`, `scipy`, `requests`; the Groq key is read from `%APPDATA%\dev.voiceo.app\settings.json`.
 4. Optional RNNoise: `cd src-tauri && cargo build --release --bin denoise`, run it over `audio/*.wav` into `audio_dn/`.
 
 ## Limits

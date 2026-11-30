@@ -1,152 +1,128 @@
-//! Global hotkey via evdev (works on Wayland; needs membership in the `input` group).
-use evdev::{Device, EventType, Key};
+//! Global hotkeys via a low-level keyboard hook (WH_KEYBOARD_LL). Codes are Windows virtual-key codes.
+//!
+//! The hook callback only queues the raw key event; a worker thread evaluates the hotkeys. Windows
+//! removes hooks that block for too long, so nothing slow may run inside the hook procedure.
 use std::collections::HashSet;
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Mutex};
 use std::time::Duration;
+use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CallNextHookEx, DispatchMessageW, GetMessageW, SetWindowsHookExW, TranslateMessage, KBDLLHOOKSTRUCT, MSG,
+    WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+};
 
-pub type Capture = Arc<Mutex<Option<mpsc::Sender<Vec<u16>>>>>;
+pub type Capture = std::sync::Arc<Mutex<Option<mpsc::Sender<Vec<u16>>>>>;
 
-struct Shared {
-    pressed: Mutex<HashSet<u16>>,
-    captured: Mutex<HashSet<u16>>,
-    active: [AtomicBool; 2],
+const VK_ESCAPE: u16 = 0x1B;
+const LLKHF_INJECTED: u32 = 0x10;
+
+/// Raw key events (virtual-key code, pressed) from the hook thread to the worker.
+static EVENTS: Mutex<Option<mpsc::Sender<(u16, bool)>>> = Mutex::new(None);
+
+unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code >= 0 {
+        let kb = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
+        // ignore keys Voiceo itself injects (paste, typing, copy)
+        if kb.flags.0 & LLKHF_INJECTED == 0 {
+            let msg = wparam.0 as u32;
+            let down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+            let up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
+            if down || up {
+                if let Some(tx) = EVENTS.lock().ok().and_then(|g| g.clone()) {
+                    let _ = tx.send((kb.vkCode as u16, down));
+                }
+            }
+        }
+    }
+    CallNextHookEx(None, code, wparam, lparam)
 }
 
-pub fn keyboards() -> Vec<(std::path::PathBuf, Device)> {
-    evdev::enumerate()
-        .filter(|(_, d)| {
-            d.name().map(|n| n != "voiceo-virtual-kb").unwrap_or(true)
-                && d.supported_keys()
-                    .map(|k| k.contains(Key::KEY_A) && k.contains(Key::KEY_ENTER))
-                    .unwrap_or(false)
-        })
-        .collect()
-}
-
-/// Starts (once) a rescanning listener: new keyboards are picked up every 2 s.
-/// `get_hotkeys` is re-read on every event so settings changes apply instantly.
-/// `on_event(idx, true)` = hotkey `idx` pressed, `false` = released.
+/// Starts (once) the hook and the worker. `get_hotkeys` is re-read on every event so settings
+/// changes apply instantly. `on_event(idx, true)` = hotkey `idx` pressed, `false` = released.
+/// `on_key(vk)` is called for every key press (used to detect Enter). Returns false if the hook failed.
 pub fn spawn(
     get_hotkeys: impl Fn() -> Vec<Vec<u16>> + Send + Sync + 'static,
     capture: Capture,
     on_event: impl Fn(usize, bool) + Send + Sync + 'static,
     on_key: impl Fn(u16) + Send + Sync + 'static,
-    count: Arc<AtomicUsize>,
-) {
+) -> bool {
     static STARTED: AtomicBool = AtomicBool::new(false);
+    static HOOK_OK: AtomicBool = AtomicBool::new(false);
     if STARTED.swap(true, Ordering::SeqCst) {
-        return;
+        return HOOK_OK.load(Ordering::SeqCst);
     }
-    let shared = Arc::new(Shared {
-        pressed: Mutex::new(HashSet::new()),
-        captured: Mutex::new(HashSet::new()),
-        active: [AtomicBool::new(false), AtomicBool::new(false)],
-    });
-    let get_hotkeys: Arc<dyn Fn() -> Vec<Vec<u16>> + Send + Sync> = Arc::new(get_hotkeys);
-    let on_event: Arc<dyn Fn(usize, bool) + Send + Sync> = Arc::new(on_event);
-    let on_key: Arc<dyn Fn(u16) + Send + Sync> = Arc::new(on_key);
-    let known: Arc<Mutex<HashSet<PathBuf>>> = Arc::new(Mutex::new(HashSet::new()));
+    let (tx, rx) = mpsc::channel::<(u16, bool)>();
+    *EVENTS.lock().unwrap() = Some(tx);
 
-    std::thread::spawn(move || loop {
-        for (path, dev) in keyboards() {
-            if !known.lock().unwrap().insert(path.clone()) {
+    // hook thread: installs the hook and pumps the messages Windows needs for low-level hooks
+    let (ready_tx, ready_rx) = mpsc::channel::<bool>();
+    std::thread::spawn(move || unsafe {
+        let hook = SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook_proc), None, 0);
+        let _ = ready_tx.send(hook.is_ok());
+        if hook.is_err() {
+            return;
+        }
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    });
+    let ok = ready_rx.recv().unwrap_or(false);
+    HOOK_OK.store(ok, Ordering::SeqCst);
+    if !ok {
+        return false;
+    }
+
+    // worker: combo detection, capture mode, hold/release events
+    std::thread::spawn(move || {
+        let mut pressed: HashSet<u16> = HashSet::new();
+        let mut captured: HashSet<u16> = HashSet::new();
+        let mut active = [false; 2];
+        for (code, down) in rx {
+            // key auto-repeat sends repeated key-down events: only the first one counts
+            if down && !pressed.insert(code) {
                 continue;
             }
-            count.fetch_add(1, Ordering::SeqCst);
-            read_device(
-                path,
-                dev,
-                shared.clone(),
-                capture.clone(),
-                get_hotkeys.clone(),
-                on_event.clone(),
-                on_key.clone(),
-                known.clone(),
-                count.clone(),
-            );
-        }
-        std::thread::sleep(Duration::from_secs(2));
-    });
-}
+            if !down {
+                pressed.remove(&code);
+            }
 
-#[allow(clippy::too_many_arguments)]
-fn read_device(
-    path: PathBuf,
-    mut dev: Device,
-    shared: Arc<Shared>,
-    capture: Capture,
-    get_hotkeys: Arc<dyn Fn() -> Vec<Vec<u16>> + Send + Sync>,
-    on_event: Arc<dyn Fn(usize, bool) + Send + Sync>,
-    on_key: Arc<dyn Fn(u16) + Send + Sync>,
-    known: Arc<Mutex<HashSet<PathBuf>>>,
-    count: Arc<AtomicUsize>,
-) {
-    std::thread::spawn(move || {
-        'outer: loop {
-            let events = match dev.fetch_events() {
-                Ok(e) => e,
-                Err(e) => {
-                    eprintln!("[voiceo] device {} read error: {e}", path.display());
-                    break 'outer; // device unplugged
-                }
-            };
-            for ev in events {
-                if ev.event_type() != EventType::KEY || ev.value() == 2 {
-                    continue;
-                }
-                let code = ev.code();
-                let down = ev.value() == 1;
-                let mut pressed = shared.pressed.lock().unwrap();
+            // capture mode: record the biggest combo until everything is released
+            if let Some(tx) = capture.lock().unwrap().as_ref() {
                 if down {
-                    pressed.insert(code);
-                } else {
-                    pressed.remove(&code);
-                }
-
-                // capture mode: record the biggest combo until everything is released
-                if let Some(tx) = capture.lock().unwrap().as_ref() {
-                    let mut cap = shared.captured.lock().unwrap();
-                    if down {
-                        if code == 1 && cap.is_empty() {
-                            // Esc as the first key = switch this hotkey off
-                            let _ = tx.send(vec![]);
-                            continue;
-                        }
-                        cap.insert(code);
-                    } else if pressed.is_empty() && !cap.is_empty() {
-                        let mut codes: Vec<u16> = cap.drain().collect();
-                        codes.sort();
-                        let _ = tx.send(codes); // everything released: the held combination
+                    if code == VK_ESCAPE && captured.is_empty() {
+                        // Esc as the first key = switch this hotkey off
+                        let _ = tx.send(vec![]);
+                        continue;
                     }
-                    continue;
+                    captured.insert(code);
+                } else if pressed.is_empty() && !captured.is_empty() {
+                    let mut codes: Vec<u16> = captured.drain().collect();
+                    codes.sort();
+                    let _ = tx.send(codes); // everything released: the held combination
                 }
+                continue;
+            }
 
-                if down {
-                    on_key(code);
-                }
-                let hotkeys = get_hotkeys();
-                let states: Vec<bool> = hotkeys
-                    .iter()
-                    .map(|hk| !hk.is_empty() && hk.iter().all(|k| pressed.contains(k)))
-                    .collect();
-                drop(pressed);
-                for (idx, all_down) in states.into_iter().enumerate().take(2) {
-                    let was_active = shared.active[idx].load(Ordering::SeqCst);
-                    if all_down && !was_active {
-                        shared.active[idx].store(true, Ordering::SeqCst);
-                        on_event(idx, true);
-                    } else if !all_down && was_active {
-                        shared.active[idx].store(false, Ordering::SeqCst);
-                        on_event(idx, false);
-                    }
+            if down {
+                on_key(code);
+            }
+            let hotkeys = get_hotkeys();
+            for (idx, hk) in hotkeys.iter().enumerate().take(2) {
+                let all_down = !hk.is_empty() && hk.iter().all(|k| pressed.contains(k));
+                if all_down && !active[idx] {
+                    active[idx] = true;
+                    on_event(idx, true);
+                } else if !all_down && active[idx] {
+                    active[idx] = false;
+                    on_event(idx, false);
                 }
             }
         }
-        known.lock().unwrap().remove(&path);
-        count.fetch_sub(1, Ordering::SeqCst);
     });
+    true
 }
 
 pub fn wait_capture(capture: &Capture, timeout: Duration) -> Result<Vec<u16>, String> {
@@ -157,30 +133,42 @@ pub fn wait_capture(capture: &Capture, timeout: Duration) -> Result<Vec<u16>, St
     res.map_err(|_| "Keine Taste erkannt".to_string())
 }
 
+/// Human-readable name of a virtual-key code (German, as used in the UI).
 pub fn label(code: u16) -> String {
-    let raw = format!("{:?}", Key::new(code));
-    let n = raw.trim_start_matches("KEY_");
-    match n {
-        "LEFTCTRL" => "Ctrl links".into(),
-        "RIGHTCTRL" => "Ctrl rechts".into(),
-        "LEFTALT" => "Alt links".into(),
-        "RIGHTALT" => "Alt Gr".into(),
-        "LEFTSHIFT" => "Shift links".into(),
-        "RIGHTSHIFT" => "Shift rechts".into(),
-        "LEFTMETA" => "Super links".into(),
-        "RIGHTMETA" => "Super rechts".into(),
-        "SPACE" => "Leertaste".into(),
-        "CAPSLOCK" => "Feststelltaste".into(),
-        "COMPOSE" => "Menue".into(),
-        "SCROLLLOCK" => "Rollen".into(),
-        "PAUSE" => "Pause".into(),
-        other if other.starts_with("UNKNOWN") || other.contains('(') => format!("Taste {code}"),
-        other => {
-            let mut c = other.chars();
-            match c.next() {
-                Some(f) => f.to_uppercase().collect::<String>() + &c.as_str().to_lowercase(),
-                None => String::new(),
-            }
-        }
-    }
+    let name = match code {
+        0x08 => "Rück".into(),
+        0x09 => "Tab".into(),
+        0x0D => "Enter".into(),
+        0x13 => "Pause".into(),
+        0x14 => "Feststelltaste".into(),
+        0x1B => "Esc".into(),
+        0x20 => "Leertaste".into(),
+        0x21 => "Bild auf".into(),
+        0x22 => "Bild ab".into(),
+        0x23 => "Ende".into(),
+        0x24 => "Pos1".into(),
+        0x25 => "Pfeil links".into(),
+        0x26 => "Pfeil oben".into(),
+        0x27 => "Pfeil rechts".into(),
+        0x28 => "Pfeil unten".into(),
+        0x2C => "Druck".into(),
+        0x2D => "Einfg".into(),
+        0x2E => "Entf".into(),
+        0x5B => "Win links".into(),
+        0x5C => "Win rechts".into(),
+        0x5D => "Menü".into(),
+        0x90 => "Num".into(),
+        0x91 => "Rollen".into(),
+        0xA0 => "Shift links".into(),
+        0xA1 => "Shift rechts".into(),
+        0xA2 => "Ctrl links".into(),
+        0xA3 => "Ctrl rechts".into(),
+        0xA4 => "Alt links".into(),
+        0xA5 => "Alt Gr".into(),
+        0x30..=0x39 | 0x41..=0x5A => char::from(code as u8).to_string(),
+        0x60..=0x69 => format!("Num {}", code - 0x60),
+        0x70..=0x87 => format!("F{}", code - 0x6F),
+        _ => format!("Taste {code}"),
+    };
+    name
 }

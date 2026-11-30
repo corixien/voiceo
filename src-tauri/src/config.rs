@@ -5,12 +5,14 @@ use std::{fs, path::Path};
 #[serde(default)]
 pub struct Settings {
     pub api_key: String,
-    /// evdev key codes that make up the hotkey
+    /// Windows virtual-key codes that make up the hotkey
     pub hotkey: Vec<u16>,
     /// "hold" (push-to-talk) or "toggle"
     pub hotkey_mode: String,
-    /// evdev codes: select corrected text, press this to learn word corrections (empty = off)
+    /// virtual-key codes: select corrected text, press this to learn word corrections (empty = off)
     pub learn_hotkey: Vec<u16>,
+    /// start Voiceo with Windows (minimized to the tray)
+    pub autostart: bool,
     /// "auto" or ISO-639-1 code
     pub language: String,
     pub stt_model: String,
@@ -21,7 +23,7 @@ pub struct Settings {
     pub custom_prompt: String,
     pub dictionary: Vec<String>,
     pub auto_insert: bool,
-    /// "paste" (clipboard + shortcut) or "type" (wtype)
+    /// "paste" (clipboard + Ctrl+V) or "type" (simulated keystrokes)
     pub insert_method: String,
     /// "ctrl+v" or "ctrl+shift+v"
     pub paste_shortcut: String,
@@ -53,9 +55,10 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             api_key: String::new(),
-            hotkey: vec![97], // KEY_RIGHTCTRL
+            hotkey: vec![0xA3], // VK_RCONTROL (right Ctrl)
             hotkey_mode: "hold".into(),
             learn_hotkey: vec![],
+            autostart: true,
             language: "auto".into(),
             stt_model: "whisper-large-v3".into(),
             llm_model: "qwen/qwen3.8-27b".into(),
@@ -103,11 +106,6 @@ impl Settings {
     pub fn save(&self, path: &Path) -> Result<(), String> {
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         fs::write(path, json).map_err(|e| e.to_string())?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
-        }
         Ok(())
     }
 }

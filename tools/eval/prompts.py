@@ -1,7 +1,7 @@
 """Cleanup prompt variants. P0 is parsed from the Rust source so it always matches the shipped prompt."""
 import os, re
 
-RUST = os.path.expanduser("~/voiceo/src-tauri/src/groq.rs")
+RUST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src-tauri", "src", "groq.rs")
 
 def rust_literal(src, const):
     m = re.search(rf'const {const}: &str = "((?:[^"\\]|\\.)*)";', src, re.S)

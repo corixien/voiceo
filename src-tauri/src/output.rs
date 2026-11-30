@@ -1,134 +1,122 @@
+//! Getting text into the active window: clipboard, Ctrl+V / Ctrl+C and simulated typing (SendInput).
 use crate::config::Settings;
-use evdev::uinput::{VirtualDevice, VirtualDeviceBuilder};
-use evdev::{AttributeSet, EventType, InputEvent, Key};
-use std::io::Write;
-use std::process::{Command, Stdio};
+use std::mem::size_of;
 use std::time::Duration;
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
+    VIRTUAL_KEY, VK_CONTROL, VK_RETURN, VK_SHIFT, VK_TAB,
+};
 
-pub struct VirtualKb(VirtualDevice);
+const VK_C: u16 = 0x43;
+const VK_V: u16 = 0x56;
 
-impl VirtualKb {
-    pub fn new() -> Result<Self, String> {
-        let mut keys = AttributeSet::<Key>::new();
-        for code in 1u16..=248 {
-            keys.insert(Key::new(code));
-        }
-        let dev = VirtualDeviceBuilder::new()
-            .map_err(|e| e.to_string())?
-            .name("voiceo-virtual-kb")
-            .with_keys(&keys)
-            .map_err(|e| e.to_string())?
-            .build()
-            .map_err(|e| e.to_string())?;
-        Ok(Self(dev))
-    }
-
-    fn key(&mut self, k: Key, val: i32) -> Result<(), String> {
-        self.0
-            .emit(&[InputEvent::new(EventType::KEY, k.code(), val)])
-            .map_err(|e| e.to_string())?;
-        std::thread::sleep(Duration::from_millis(4));
-        Ok(())
-    }
-
-    pub fn press(&mut self, code: u16, down: bool) -> Result<(), String> {
-        self.key(Key::new(code), down as i32)
-    }
-
-    pub fn tap(&mut self, code: u16) -> Result<(), String> {
-        self.key(Key::new(code), 1)?;
-        self.key(Key::new(code), 0)
-    }
-
-    pub fn copy(&mut self) -> Result<(), String> {
-        self.key(Key::KEY_LEFTCTRL, 1)?;
-        self.key(Key::KEY_C, 1)?;
-        self.key(Key::KEY_C, 0)?;
-        self.key(Key::KEY_LEFTCTRL, 0)
-    }
-
-    pub fn paste(&mut self, shift: bool) -> Result<(), String> {
-        self.key(Key::KEY_LEFTCTRL, 1)?;
-        if shift {
-            self.key(Key::KEY_LEFTSHIFT, 1)?;
-        }
-        self.key(Key::KEY_V, 1)?;
-        self.key(Key::KEY_V, 0)?;
-        if shift {
-            self.key(Key::KEY_LEFTSHIFT, 0)?;
-        }
-        self.key(Key::KEY_LEFTCTRL, 0)
+fn input(vk: u16, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(vk), wScan: scan, dwFlags: flags, time: 0, dwExtraInfo: 0 },
+        },
     }
 }
 
-fn wl_copy_with(text: &str, sensitive: bool) -> Result<(), String> {
-    let mut cmd = Command::new("wl-copy");
-    if sensitive {
-        cmd.arg("--sensitive"); // keeps clipboard managers (Klipper) from storing it
+fn send(inputs: &[INPUT]) -> Result<(), String> {
+    let sent = unsafe { SendInput(inputs, size_of::<INPUT>() as i32) };
+    if sent as usize == inputs.len() {
+        Ok(())
+    } else {
+        Err("Tastatureingabe von Windows abgelehnt".into())
     }
-    let mut child = cmd
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("wl-copy fehlt: {e}"))?;
-    child
-        .stdin
-        .take()
-        .ok_or("wl-copy stdin")?
-        .write_all(text.as_bytes())
-        .map_err(|e| e.to_string())?;
-    child.wait().map_err(|e| e.to_string())?;
+}
+
+fn key(vk: u16, down: bool) -> Result<(), String> {
+    let flags = if down { KEYBD_EVENT_FLAGS(0) } else { KEYEVENTF_KEYUP };
+    send(&[input(vk, 0, flags)])?;
+    std::thread::sleep(Duration::from_millis(4));
     Ok(())
 }
 
-pub fn wl_copy_available() -> bool {
-    Command::new("wl-copy").arg("--version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok()
+fn tap(vk: u16) -> Result<(), String> {
+    key(vk, true)?;
+    key(vk, false)
 }
 
-fn wl_clear() {
-    let _ = Command::new("wl-copy").arg("--clear").stdout(Stdio::null()).stderr(Stdio::null()).status();
+/// Presses Ctrl (and Shift) + `vk`, e.g. Ctrl+V.
+fn combo(vk: u16, shift: bool) -> Result<(), String> {
+    key(VK_CONTROL.0, true)?;
+    if shift {
+        key(VK_SHIFT.0, true)?;
+    }
+    tap(vk)?;
+    if shift {
+        key(VK_SHIFT.0, false)?;
+    }
+    key(VK_CONTROL.0, false)
+}
+
+/// Types `text` as Unicode keystrokes, so it does not depend on the keyboard layout.
+pub fn type_text(text: &str) -> Result<(), String> {
+    for c in text.chars() {
+        match c {
+            '\n' | '\r' => {}
+            '\t' => tap(VK_TAB.0)?,
+            _ => {
+                let mut units = [0u16; 2];
+                for unit in c.encode_utf16(&mut units).iter() {
+                    send(&[input(0, *unit, KEYEVENTF_UNICODE), input(0, *unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP)])?;
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+            }
+        }
+        if c == '\n' {
+            tap(VK_RETURN.0)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn set_clipboard(text: &str) -> Result<(), String> {
+    arboard::Clipboard::new()
+        .and_then(|mut cb| cb.set_text(text.to_string()))
+        .map_err(|e| format!("Zwischenablage: {e}"))
+}
+
+pub fn clear_clipboard() {
+    if let Ok(mut cb) = arboard::Clipboard::new() {
+        let _ = cb.clear();
+    }
+}
+
+pub fn clipboard_text() -> Result<String, String> {
+    arboard::Clipboard::new()
+        .and_then(|mut cb| cb.get_text())
+        .map_err(|e| format!("Zwischenablage lesen: {e}"))
+}
+
+/// Ctrl+C in the focused window (used by the manual learn key).
+pub fn copy_selection() -> Result<(), String> {
+    combo(VK_C, false)
 }
 
 /// Copies and/or inserts `text` according to settings. Returns a warning string on partial failure.
 /// With "keep in clipboard" off, the clipboard is cleared again after inserting.
-pub fn deliver(s: &Settings, kb: &mut Option<VirtualKb>, text: &str) -> Result<Option<String>, String> {
-    let mut warn = None;
+pub fn deliver(s: &Settings, text: &str) -> Result<Option<String>, String> {
     let keep = s.copy_to_clipboard;
     let mut typed = false;
-
     if s.auto_insert && s.insert_method == "type" {
-        if let Some(k) = kb.as_mut() {
-            typed = crate::typing::type_text(k, text)?;
-        }
-        if !typed {
-            warn = Some("Tippen nicht moeglich, eingefuegt stattdessen".to_string());
-        }
+        type_text(text)?;
+        typed = true;
     }
     let paste = s.auto_insert && !typed;
     if keep || paste {
-        wl_copy_with(text, !keep)?;
+        set_clipboard(text)?;
     }
     if paste {
         std::thread::sleep(Duration::from_millis(60));
-        match kb.as_mut() {
-            Some(k) => k.paste(s.paste_shortcut == "ctrl+shift+v")?,
-            None => {
-                return Ok(Some("Einfuegen nicht moeglich (uinput), Text liegt in der Zwischenablage".to_string()));
-            }
-        }
+        combo(VK_V, s.paste_shortcut == "ctrl+shift+v")?;
     }
     if !keep && paste {
         std::thread::sleep(Duration::from_millis(350)); // let the target app read the clipboard first
-        wl_clear();
+        clear_clipboard();
     }
-    Ok(warn)
-}
-
-pub fn wl_paste() -> Result<String, String> {
-    let out = Command::new("wl-paste")
-        .arg("-n")
-        .output()
-        .map_err(|e| format!("wl-paste fehlt: {e}"))?;
-    Ok(String::from_utf8_lossy(&out.stdout).to_string())
+    Ok(None)
 }

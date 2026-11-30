@@ -42,11 +42,7 @@ fn run(
 ) -> Result<(Vec<f32>, u32), String> {
     let setup = || -> Result<(cpal::Stream, Arc<Mutex<Vec<f32>>>, u32), String> {
         let host = cpal::default_host();
-        // "" = built-in microphone (via PipeWire node), "system" = whatever the system default is
-        match (device.as_str(), builtin_source()) {
-            ("", Some(node)) => std::env::set_var("PIPEWIRE_NODE", node),
-            _ => std::env::remove_var("PIPEWIRE_NODE"),
-        }
+        // "" or "system" = Windows default recording device, otherwise the device with that name
         let named = if device.is_empty() || device == "system" {
             None
         } else {
@@ -156,20 +152,11 @@ fn bands(win: &[f32], rate: u32) -> [f32; BAND_COUNT] {
     out
 }
 
-/// The laptop's own microphone: the PCI-attached PipeWire/Pulse source (USB and Bluetooth are skipped).
-pub fn builtin_source() -> Option<String> {
-    let out = std::process::Command::new("pactl").args(["list", "short", "sources"]).output().ok()?;
-    String::from_utf8_lossy(&out.stdout)
-        .lines()
-        .filter_map(|l| l.split('\t').nth(1))
-        .find(|n| n.starts_with("alsa_input.pci-"))
-        .map(String::from)
-}
-
+/// All recording devices known to WASAPI (the default one is chosen with an empty setting).
 pub fn list_inputs() -> Vec<String> {
     cpal::default_host()
         .input_devices()
-        .map(|d| d.filter_map(|x| x.name().ok()).filter(|n| n.starts_with("sysdefault:")).collect())
+        .map(|d| d.filter_map(|x| x.name().ok()).collect())
         .unwrap_or_default()
 }
 

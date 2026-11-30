@@ -3,14 +3,14 @@
 Mirrors the Rust pipeline (src-tauri/src/audio.rs + groq.rs) so changes can be measured on a fixed
 corpus before porting them. Results of API calls are cached on disk, so re-runs are cheap.
 """
-import hashlib, io, json, os, re, sys, time, wave
+import hashlib, io, json, os, re, sys, tempfile, time, wave
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import requests
 
 BASE = "https://api.groq.com/openai/v1"
-KEY = json.load(open(os.path.expanduser("~/.config/dev.voiceo.app/settings.json")))["api_key"]
-SP = os.environ.get("EVAL_DIR", "/tmp/claude-1000/-home-mateo-voiceo/824836f0-71f8-459c-9855-5ecebc61ad70/scratchpad")
+KEY = json.load(open(os.path.join(os.environ["APPDATA"], "dev.voiceo.app", "settings.json")))["api_key"]
+SP = os.environ.get("EVAL_DIR", os.path.join(tempfile.gettempdir(), "voiceo-eval"))
 AUDIO = f"{SP}/audio"
 CACHE = f"{SP}/cache"
 os.makedirs(CACHE, exist_ok=True)
