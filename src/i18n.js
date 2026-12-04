@@ -37,7 +37,7 @@ window.I18N = {
 
     "dict.sub": "Aus deinen Korrekturen gelernt.",
     "learning": "Lernen", "autolearn": "Automatisch lernen", "autolearn.hint": "Beobachtet das Feld nach dem Einfügen.",
-    "learnkey": "Lern-Taste", "learnkey.hint": "Text markieren, Tasten drücken. Esc = aus.", "learned": "Korrekturen & Begriffe",
+    "hotkey.timeout": "Keine Taste erkannt. Klick auf Ändern, dann Taste(n) drücken.", "learnkey": "Lern-Taste", "learnkey.hint": "Text markieren, Tasten drücken. Esc = aus.", "learned": "Korrekturen & Begriffe",
     "learned.empty": "Noch nichts gelernt.", "nomatch": "Keine Treffer.", "times": "{n}× gelernt", "wrong": "falsch (optional)", "right": "richtig / Begriff", "search": "Suchen…", "term": "Begriff", "add": "Hinzufügen", "remove": "Entfernen",
 
     "history.sub": "Letzte Diktate.", "clear": "Löschen", "history.empty": "Noch keine Diktate.", "copy": "Kopieren", "copied": "Kopiert", "raw": "Roh",
@@ -92,7 +92,7 @@ window.I18N = {
 
     "dict.sub": "Learned from your corrections.",
     "learning": "Learning", "autolearn": "Learn automatically", "autolearn.hint": "Watches the field after pasting.",
-    "learnkey": "Learn key", "learnkey.hint": "Select text, press the keys. Esc = off.", "learned": "Corrections & terms",
+    "hotkey.timeout": "No key detected. Click Change, then press the key(s).", "learnkey": "Learn key", "learnkey.hint": "Select text, press the keys. Esc = off.", "learned": "Corrections & terms",
     "learned.empty": "Nothing learned yet.", "nomatch": "No matches.", "times": "learned {n}×", "wrong": "wrong (optional)", "right": "right / term", "search": "Search…", "term": "Term", "add": "Add", "remove": "Remove",
 
     "history.sub": "Recent dictations.", "clear": "Clear", "history.empty": "No dictations yet.", "copy": "Copy", "copied": "Copied", "raw": "Raw",

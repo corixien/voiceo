@@ -14,7 +14,7 @@ use learn::Learned;
 use serde_json::json;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -34,7 +34,6 @@ pub struct AppState {
     dir: PathBuf,
     recorder: Mutex<Option<audio::Recorder>>,
     busy: AtomicBool,
-    capture: hotkey::Capture,
     hook: AtomicBool,
     history: Mutex<Vec<HistoryItem>>,
     learned: Mutex<Vec<Learned>>,
@@ -71,7 +70,6 @@ fn init_input(app: &AppHandle) -> bool {
             let s = s.settings.lock().unwrap();
             vec![s.hotkey.clone(), s.learn_hotkey.clone()]
         },
-        st.capture.clone(),
         move |idx, pressed| {
             if idx == 0 {
                 on_hotkey(&handle, pressed)
@@ -490,11 +488,6 @@ fn key_labels(codes: Vec<u16>) -> Vec<String> {
 }
 
 #[tauri::command(async)]
-fn capture_hotkey(state: State<AppState>) -> Result<Vec<u16>, String> {
-    hotkey::wait_capture(&state.capture, Duration::from_secs(12))
-}
-
-#[tauri::command(async)]
 fn test_api(state: State<AppState>, key: String) -> Result<String, String> {
     let http = state.http.clone();
     let key = key.trim().to_string();
@@ -555,7 +548,6 @@ fn main() {
                 dir,
                 recorder: Mutex::new(None),
                 busy: AtomicBool::new(false),
-                capture: Arc::new(Mutex::new(None)),
                 hook: AtomicBool::new(false),
                 history: Mutex::new(history),
                 learned: Mutex::new(learned),
@@ -642,7 +634,6 @@ fn main() {
             get_settings,
             save_settings,
             key_labels,
-            capture_hotkey,
             test_api,
             get_history,
             clear_history,

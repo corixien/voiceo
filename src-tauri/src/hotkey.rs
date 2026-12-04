@@ -5,18 +5,15 @@
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Mutex};
-use std::time::Duration;
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetMessageW, SetWindowsHookExW, TranslateMessage, KBDLLHOOKSTRUCT, MSG,
     WH_KEYBOARD_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
 };
 
-pub type Capture = std::sync::Arc<Mutex<Option<mpsc::Sender<Vec<u16>>>>>;
 
-
-/// Diagnostic log next to settings.json. Only hotkey-capture and hotkey-match events are written,
-/// never ordinary typing.
+/// Diagnostic log next to settings.json (%APPDATA%\dev.voiceo.app\hotkey.log). Only hotkey matches and
+/// pipeline stages are written, never typed text.
 pub fn diag(msg: &str) {
     use std::io::Write;
     if let Ok(dir) = std::env::var("APPDATA") {
@@ -28,7 +25,6 @@ pub fn diag(msg: &str) {
     }
 }
 
-const VK_ESCAPE: u16 = 0x1B;
 const LLKHF_INJECTED: u32 = 0x10;
 
 /// Raw key events (virtual-key code, pressed) from the hook thread to the worker.
@@ -57,7 +53,6 @@ unsafe extern "system" fn hook_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -
 /// `on_key(vk)` is called for every key press (used to detect Enter). Returns false if the hook failed.
 pub fn spawn(
     get_hotkeys: impl Fn() -> Vec<Vec<u16>> + Send + Sync + 'static,
-    capture: Capture,
     on_event: impl Fn(usize, bool) + Send + Sync + 'static,
     on_key: impl Fn(u16) + Send + Sync + 'static,
 ) -> bool {
@@ -89,46 +84,17 @@ pub fn spawn(
         return false;
     }
 
-    // worker: combo detection, capture mode, hold/release events
+    // worker: combo detection and hold/release events
     std::thread::spawn(move || {
         let mut pressed: HashSet<u16> = HashSet::new();
-        let mut captured: HashSet<u16> = HashSet::new();
         let mut active = [false; 2];
-        let mut was_capturing = false;
         for (code, down) in rx {
-            let capturing = capture.lock().unwrap().is_some();
-            if capturing != was_capturing {
-                // a capture starts or ends: forget keys and hold states from before, they may have
-                // been released unseen (focus change, lock screen), which would block the new hotkey
-                pressed.clear();
-                captured.clear();
-                active = [false; 2];
-                was_capturing = capturing;
-            }
             // key auto-repeat sends repeated key-down events: only the first one counts
             if down && !pressed.insert(code) {
                 continue;
             }
             if !down {
                 pressed.remove(&code);
-            }
-
-            // capture mode: record the biggest combo until everything is released
-            if let Some(tx) = capture.lock().unwrap().as_ref() {
-                if down {
-                    if code == VK_ESCAPE && captured.is_empty() {
-                        // Esc as the first key = switch this hotkey off
-                        let _ = tx.send(vec![]);
-                        continue;
-                    }
-                    captured.insert(code);
-                } else if !captured.is_empty() && captured.iter().all(|k| !pressed.contains(k)) {
-                    let mut codes: Vec<u16> = captured.drain().collect();
-                    codes.sort();
-                    diag(&format!("capture done {codes:?}"));
-                    let _ = tx.send(codes); // all captured keys released: the held combination
-                }
-                continue;
             }
 
             if down {
@@ -149,16 +115,6 @@ pub fn spawn(
         }
     });
     true
-}
-
-pub fn wait_capture(capture: &Capture, timeout: Duration) -> Result<Vec<u16>, String> {
-    diag("capture start");
-    let (tx, rx) = mpsc::channel();
-    *capture.lock().unwrap() = Some(tx);
-    let res = rx.recv_timeout(timeout);
-    diag(&format!("capture end {res:?}"));
-    *capture.lock().unwrap() = None;
-    res.map_err(|_| "Keine Taste erkannt".to_string())
 }
 
 /// Human-readable name of a virtual-key code (German, as used in the UI).

@@ -217,6 +217,59 @@ const HK = {
   hotkey: { label: "hotkey", hint: "hotkey.hint" },
   learn_hotkey: { label: "learnkey", hint: "learnkey.hint" },
 };
+// KeyboardEvent.code -> Windows virtual-key code (what the backend hook and settings use)
+const VK = (() => {
+  const m = {
+    Backspace: 0x08, Tab: 0x09, Enter: 0x0D, NumpadEnter: 0x0D, ShiftLeft: 0xA0, ShiftRight: 0xA1,
+    ControlLeft: 0xA2, ControlRight: 0xA3, AltLeft: 0xA4, AltRight: 0xA5, Pause: 0x13, CapsLock: 0x14,
+    Escape: 0x1B, Space: 0x20, PageUp: 0x21, PageDown: 0x22, End: 0x23, Home: 0x24,
+    ArrowLeft: 0x25, ArrowUp: 0x26, ArrowRight: 0x27, ArrowDown: 0x28, PrintScreen: 0x2C,
+    Insert: 0x2D, Delete: 0x2E, MetaLeft: 0x5B, MetaRight: 0x5C, ContextMenu: 0x5D,
+    NumLock: 0x90, ScrollLock: 0x91, Semicolon: 0xBA, Equal: 0xBB, Comma: 0xBC, Minus: 0xBD,
+    Period: 0xBE, Slash: 0xBF, Backquote: 0xC0, BracketLeft: 0xDB, Backslash: 0xDC,
+    BracketRight: 0xDD, Quote: 0xDE, IntlBackslash: 0xE2,
+  };
+  for (let i = 0; i < 10; i++) { m["Digit" + i] = 0x30 + i; m["Numpad" + i] = 0x60 + i; }
+  for (let i = 0; i < 26; i++) m["Key" + String.fromCharCode(65 + i)] = 0x41 + i;
+  for (let i = 1; i <= 24; i++) m["F" + i] = 0x6F + i;
+  return m;
+})();
+
+// Records the keys pressed in this window: resolves with the held combination once every key is
+// released, [] for Esc as the first key (hotkey off), or null on timeout / focus loss.
+function captureKeys() {
+  return new Promise((resolve) => {
+    const held = new Set(), seen = new Set();
+    let timer = null;
+    const finish = (codes) => {
+      removeEventListener("keydown", down, true);
+      removeEventListener("keyup", up, true);
+      removeEventListener("blur", cancel);
+      clearTimeout(timer);
+      resolve(codes);
+    };
+    const cancel = () => finish(null);
+    const down = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const vk = VK[e.code];
+      if (vk === undefined || e.repeat) return;
+      if (vk === 0x1B && seen.size === 0) return finish([]);   // Esc first = off
+      held.add(vk); seen.add(vk);
+    };
+    const up = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const vk = VK[e.code];
+      if (vk === undefined) return;
+      held.delete(vk);
+      if (held.size === 0 && seen.size) finish([...seen].sort((a, b) => a - b));
+    };
+    addEventListener("keydown", down, true);
+    addEventListener("keyup", up, true);
+    addEventListener("blur", cancel);
+    timer = setTimeout(cancel, 12000);
+  });
+}
+
 async function renderHotkey() {
   for (const [field, cfg] of Object.entries(HK)) {
     const row = $(`[data-hk="${field}"]`);
@@ -231,11 +284,10 @@ async function renderHotkey() {
       row.classList.add("capturing");
       $(".keys", row).innerHTML = `<kbd>${t("press")}</kbd>`;
       $(".btn", row).disabled = true;
-      try {
-        const codes = await invoke("capture_hotkey");
-        S[field] = codes; queueSave();   // empty = Esc pressed = hotkey off
-      } catch (e) { toast(String(e)); }
+      const codes = await captureKeys();
       row.classList.remove("capturing");
+      if (codes === null) toast(t("hotkey.timeout"));
+      else { S[field] = codes; queueSave(); }   // [] = hotkey off
       renderHotkey();
     };
   }
