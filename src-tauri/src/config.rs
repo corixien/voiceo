@@ -39,6 +39,8 @@ pub struct Settings {
     pub history_limit: usize,
     /// "" = default microphone
     pub input_device: String,
+    /// linear gain applied to the microphone signal (1.0 = off)
+    pub input_gain: f32,
     pub normalize: bool,
     pub highpass: bool,
     /// watch edited text after insertion and learn corrections (needs accessibility)
@@ -80,6 +82,7 @@ impl Default for Settings {
             trim_silence: true,
             history_limit: 100,
             input_device: String::new(),
+            input_gain: 3.0,
             normalize: true,
             highpass: false,
             auto_learn: true,

@@ -22,10 +22,10 @@ impl Recorder {
     }
 }
 
-pub fn start(app: AppHandle, max_seconds: u32, device: String) -> Result<Recorder, String> {
+pub fn start(app: AppHandle, max_seconds: u32, device: String, gain: f32) -> Result<Recorder, String> {
     let (stop_tx, stop_rx) = mpsc::channel::<()>();
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
-    let join = std::thread::spawn(move || run(app, max_seconds, device, stop_rx, ready_tx));
+    let join = std::thread::spawn(move || run(app, max_seconds, device, gain, stop_rx, ready_tx));
     match ready_rx.recv_timeout(Duration::from_secs(4)) {
         Ok(Ok(())) => Ok(Recorder { stop: stop_tx, join, started: Instant::now() }),
         Ok(Err(e)) => Err(e),
@@ -37,6 +37,7 @@ fn run(
     app: AppHandle,
     max_seconds: u32,
     device: String,
+    gain: f32,
     stop_rx: mpsc::Receiver<()>,
     ready: mpsc::Sender<Result<(), String>>,
 ) -> Result<(Vec<f32>, u32), String> {
@@ -60,9 +61,9 @@ fn run(
         let buf = Arc::new(Mutex::new(Vec::<f32>::with_capacity(rate as usize * 30)));
         let scfg: cpal::StreamConfig = cfg.clone().into();
         let stream = match cfg.sample_format() {
-            cpal::SampleFormat::F32 => build::<f32>(&dev, &scfg, channels, rate, buf.clone(), app.clone()),
-            cpal::SampleFormat::I16 => build::<i16>(&dev, &scfg, channels, rate, buf.clone(), app.clone()),
-            cpal::SampleFormat::U16 => build::<u16>(&dev, &scfg, channels, rate, buf.clone(), app.clone()),
+            cpal::SampleFormat::F32 => build::<f32>(&dev, &scfg, channels, rate, gain, buf.clone(), app.clone()),
+            cpal::SampleFormat::I16 => build::<i16>(&dev, &scfg, channels, rate, gain, buf.clone(), app.clone()),
+            cpal::SampleFormat::U16 => build::<u16>(&dev, &scfg, channels, rate, gain, buf.clone(), app.clone()),
             f => Err(format!("Nicht unterstuetztes Sample-Format: {f:?}")),
         }?;
         stream.play().map_err(|e| e.to_string())?;
@@ -89,6 +90,7 @@ fn build<T>(
     cfg: &cpal::StreamConfig,
     ch: usize,
     rate: u32,
+    gain: f32,
     buf: Arc<Mutex<Vec<f32>>>,
     app: AppHandle,
 ) -> Result<cpal::Stream, String>
@@ -106,7 +108,8 @@ where
             {
                 let mut b = buf.lock().unwrap();
                 for frame in data.chunks(ch) {
-                    let m = frame.iter().map(|&s| f32::from_sample(s)).sum::<f32>() / ch as f32;
+                    // input gain: lifts quiet microphones for the recording and the visualizer alike
+                    let m = (frame.iter().map(|&s| f32::from_sample(s)).sum::<f32>() / ch as f32 * gain).clamp(-1.0, 1.0);
                     sum_sq += m * m;
                     n += 1;
                     b.push(m);

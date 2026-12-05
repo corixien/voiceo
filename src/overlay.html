@@ -59,7 +59,10 @@
   }
   const ev = window.__TAURI__.event;
   ev.listen("voiceo://state", (e) => setState(e.payload.state, e.payload.message));
-  ev.listen("voiceo://audio", (e) => { rawBands = e.payload.bands; level = e.payload.rms; });
+  ev.listen("voiceo://audio", (e) => {
+    rawBands = e.payload.bands; level = e.payload.rms;
+    peakRef = Math.max(peakRef * 0.997, ...rawBands, 1e-4);   // decays slowly: follows the speaker's loudness
+  });
 
   function rr(x, y, w, h, r) {
     ctx.beginPath();
@@ -68,10 +71,11 @@
   }
 
   // dB-ish mapping, auto-ranged so quiet mics still move
+  // relative to the loudest recent band: quiet voices still fill the bars
   function band01(a, i) {
-    const db = 20 * Math.log10(a + 1e-5);
+    const db = 20 * Math.log10(a / Math.max(peakRef, 1e-4) + 1e-5);
     const tilt = 1 + i * 0.045;
-    return Math.pow(Math.min(1, Math.max(0, (db + 64) / 44)), 1.25) * tilt;
+    return Math.pow(Math.min(1, Math.max(0, (db + 34) / 34)), 1.1) * tilt;
   }
 
   function updateBars(dt, t) {

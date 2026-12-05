@@ -184,7 +184,7 @@ fn start_recording(app: &AppHandle) {
     if let Some(w) = st.watcher.lock().unwrap().as_ref() {
         w.flush();
     }
-    match audio::start(app.clone(), s.max_seconds, s.input_device.clone()) {
+    match audio::start(app.clone(), s.max_seconds, s.input_device.clone(), s.input_gain) {
         Ok(rec) => {
             *st.recorder.lock().unwrap() = Some(rec);
             if s.overlay {
