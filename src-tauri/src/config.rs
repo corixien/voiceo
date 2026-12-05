@@ -82,7 +82,7 @@ impl Default for Settings {
             trim_silence: true,
             history_limit: 100,
             input_device: String::new(),
-            input_gain: 3.0,
+            input_gain: 1.5,
             normalize: true,
             highpass: false,
             auto_learn: true,

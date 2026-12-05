@@ -48,7 +48,7 @@ window.I18N = {
     "uilang": "Sprache der App",
     "models": "Modelle", "stt": "Transkription", "llm": "Nachbearbeitung",
     "audio": "Audio", "highpass": "Rumpelfilter", "normalize": "Lautstärke angleichen", "trim": "Stille kürzen",
-    "gain": "Eingangsverstärkung", "gain.hint": "Für leise Mikrofone (3 = ca. +10 dB).", "silence": "Stille-Schwelle", "maxlen": "Max. Länge (s)",
+    "gain": "Eingangsverstärkung", "gain.hint": "1 = aus, 1.5 = ca. +3,5 dB, 3 = ca. +10 dB.", "silence": "Stille-Schwelle", "maxlen": "Max. Länge (s)",
     "quality": "Qualität", "sttTemp": "Whisper-Temperatur", "llmTemp": "Cleanup-Temperatur", "minWords": "Cleanup ab Wörtern",
     "whisperctx": "Whisper-Kontext", "histsize": "Verlauf-Größe",
 
@@ -103,7 +103,7 @@ window.I18N = {
     "uilang": "App language",
     "models": "Models", "stt": "Transcription", "llm": "Cleanup",
     "audio": "Audio", "highpass": "Rumble filter", "normalize": "Level audio", "trim": "Trim silence",
-    "gain": "Input gain", "gain.hint": "For quiet microphones (3 = about +10 dB).", "silence": "Silence threshold", "maxlen": "Max length (s)",
+    "gain": "Input gain", "gain.hint": "1 = off, 1.5 = about +3.5 dB, 3 = about +10 dB.", "silence": "Silence threshold", "maxlen": "Max length (s)",
     "quality": "Quality", "sttTemp": "Whisper temperature", "llmTemp": "Cleanup temperature", "minWords": "Cleanup from words",
     "whisperctx": "Whisper context", "histsize": "History size",
 
