@@ -27,7 +27,7 @@ const VK_RETURN: u16 = 0x0D;
 const OVERLAY_W: f64 = 312.0;
 const OVERLAY_H: f64 = 173.0;
 /// distance of the overlay from the bottom edge of the work area (logical px)
-const OVERLAY_LIFT: f64 = 22.0;
+const OVERLAY_LIFT: f64 = 0.0;
 
 pub struct AppState {
     settings: Mutex<Settings>,
