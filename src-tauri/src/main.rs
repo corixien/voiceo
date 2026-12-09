@@ -98,6 +98,23 @@ fn emit_state(app: &AppHandle, state: &str, message: Option<&str>) {
     let _ = app.emit("voiceo://state", json!({ "state": state, "message": message }));
 }
 
+/// Removes the Windows window frame that DWM draws around a frameless window (the blue
+/// Windows 10 style border): no border colour and square corners.
+#[cfg(windows)]
+fn remove_window_frame(w: &tauri::WebviewWindow) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND};
+    let Ok(raw) = w.hwnd() else { return };
+    let hwnd = HWND(raw.0 as _);
+    const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
+    unsafe {
+        let none = DWMWA_COLOR_NONE;
+        let _ = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &none as *const u32 as *const _, 4);
+        let round = DWMWCP_DONOTROUND;
+        let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &round as *const _ as *const _, 4);
+    }
+}
+
 /// Bottom edge of the primary screen's work area (above a taskbar docked at the bottom, else the screen edge).
 #[cfg(windows)]
 fn work_area_bottom() -> Option<(i32, i32, i32)> {
@@ -569,6 +586,7 @@ fn main() {
             // Overlay: transparent, never focused, click-through
             if let Some(w) = app.get_webview_window("overlay") {
                 let _ = w.set_ignore_cursor_events(true);
+                remove_window_frame(&w);
             }
 
             {
