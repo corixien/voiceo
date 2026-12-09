@@ -393,12 +393,14 @@ addEventListener("resize", moveIndicator);
   window.LANG = S.ui_lang || "de";
   applyTheme();
   applyI18n();
-  try {
-    const devices = await invoke("list_inputs");
-    const sel = $("#mic-select");
-    devices.forEach((n) => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
-  } catch (_) {}
+  // the device list takes ~0.5 s to enumerate: fill it in after the page is usable
+  const devices = invoke("list_inputs").catch(() => []);
   bind(); applyI18n(); renderModes(); renderHotkey(); refreshStatus(); moveIndicator();
+  devices.then((list) => {
+    const sel = $("#mic-select");
+    list.forEach((n) => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+    sel.value = S.input_device || "";
+  });
   renderLearned(await invoke("get_learned"));
   // the hotkey hook and learning start a moment after the window: keep the status list current
   setInterval(refreshStatus, 3000);
