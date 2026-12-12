@@ -104,10 +104,28 @@ fn emit_state(app: &AppHandle, state: &str, message: Option<&str>) {
 fn remove_window_frame(w: &tauri::WebviewWindow) {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND};
+    use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, GWL_STYLE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER};
     let Ok(raw) = w.hwnd() else { return };
     let hwnd = HWND(raw.0 as _);
     const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
+    // The overlay is created with a caption and a thick frame (tao keeps them when decorations
+    // are off); those draw the classic Windows frame. Make it a plain popup without them.
+    const WS_CAPTION: isize = 0x00C0_0000;
+    const WS_THICKFRAME: isize = 0x0004_0000;
+    const WS_SYSMENU: isize = 0x0008_0000;
+    const WS_MINIMIZEBOX: isize = 0x0002_0000;
+    const WS_MAXIMIZEBOX: isize = 0x0001_0000;
+    const WS_POPUP: isize = 0x8000_0000u32 as isize;
+    const WS_EX_WINDOWEDGE: isize = 0x0000_0100;
+    const WS_EX_CLIENTEDGE: isize = 0x0000_0200;
+    const WS_EX_DLGMODALFRAME: isize = 0x0000_0001;
     unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        let style = (style & !(WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX)) | WS_POPUP;
+        SetWindowLongPtrW(hwnd, GWL_STYLE, style);
+        let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & !(WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_DLGMODALFRAME));
+        let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
         let none = DWMWA_COLOR_NONE;
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, &none as *const u32 as *const _, 4);
         let round = DWMWCP_DONOTROUND;
@@ -146,7 +164,12 @@ fn show_overlay(app: &AppHandle) {
             let y = bottom - oh - (OVERLAY_LIFT * scale) as i32;
             let _ = w.set_position(PhysicalPosition::new(x, y));
         }
+        // tao may restore the caption style when a window is shown: strip it again each time
+        #[cfg(windows)]
+        remove_window_frame(&w);
         let _ = w.show();
+        #[cfg(windows)]
+        remove_window_frame(&w);
     }
 }
 
