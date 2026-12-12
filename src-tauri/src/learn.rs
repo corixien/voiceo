@@ -42,6 +42,18 @@ pub fn add(items: &mut Vec<Learned>, from: &str, to: &str) {
     items.push(Learned { from: from.to_string(), to: to.to_string(), count: 1 });
 }
 
+/// Whether an automatically learned `from` word may be replaced everywhere: short or very common
+/// words are not (they are part of ordinary sentences).
+pub fn plausible_auto(from: &str) -> bool {
+    const COMMON: &[&str] = &[
+        "da", "der", "die", "das", "ist", "und", "ein", "eine", "nicht", "mit", "auf", "für", "von", "zu",
+        "im", "am", "es", "so", "wie", "ich", "du", "er", "sie", "wir", "ihr", "man", "auch", "noch", "oder",
+        "aber", "dann", "dass", "wenn", "the", "and", "is", "to", "of", "in", "a", "it", "on", "an", "or",
+    ];
+    let f = from.trim();
+    f.chars().count() >= 4 && !COMMON.contains(&f.to_lowercase().as_str())
+}
+
 fn tokens(s: &str) -> Vec<String> {
     s.split_whitespace()
         .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).to_string())

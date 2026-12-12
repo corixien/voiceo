@@ -447,6 +447,9 @@ fn learn_from_edit(app: &AppHandle, original: &str, corrected: &str) -> usize {
             learn::diff_pairs(original, corrected)
         }
     };
+    // Automatically learned corrections must not replace short everyday words ("da", "der", "ist"):
+    // one edit of a common word would otherwise change it in every dictation.
+    let pairs: Vec<(String, String)> = pairs.into_iter().filter(|(from, _)| learn::plausible_auto(from)).collect();
     eprintln!("[voiceo] learn pairs: {pairs:?}");
     if pairs.is_empty() {
         return 0;
