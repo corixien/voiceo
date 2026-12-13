@@ -22,15 +22,39 @@ impl Recorder {
     }
 }
 
+pub const START_TIMEOUT: &str = "Mikrofon-Start Timeout";
+
+/// Starts the recording. Opening a device can be slow the first time (after sleep, right after
+/// Windows logged in, or after a Bluetooth/USB mic was switched), so a timed-out attempt is
+/// retried once: the second open is usually fast because the driver is awake by then.
 pub fn start(app: AppHandle, max_seconds: u32, device: String, gain: f32) -> Result<Recorder, String> {
+    let mut result = start_once(app.clone(), max_seconds, device.clone(), gain);
+    if matches!(&result, Err(e) if e == START_TIMEOUT) {
+        eprintln!("microphone start timed out, retrying once");
+        result = start_once(app, max_seconds, device, gain);
+    }
+    result
+}
+
+fn start_once(app: AppHandle, max_seconds: u32, device: String, gain: f32) -> Result<Recorder, String> {
     let (stop_tx, stop_rx) = mpsc::channel::<()>();
     let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
     let join = std::thread::spawn(move || run(app, max_seconds, device, gain, stop_rx, ready_tx));
     match ready_rx.recv_timeout(Duration::from_secs(4)) {
         Ok(Ok(())) => Ok(Recorder { stop: stop_tx, join, started: Instant::now() }),
         Ok(Err(e)) => Err(e),
-        Err(_) => Err("Mikrofon-Start Timeout".into()),
+        Err(_) => Err(START_TIMEOUT.into()),
     }
+}
+
+/// Resolves the microphone once in the background, so the first hotkey press does not pay for
+/// the device enumeration and driver wake-up.
+pub fn warm_up() {
+    std::thread::spawn(|| {
+        if let Some(dev) = builtin_input().or_else(|| cpal::default_host().default_input_device()) {
+            let _ = dev.default_input_config();
+        }
+    });
 }
 
 fn run(

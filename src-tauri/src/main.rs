@@ -608,6 +608,14 @@ fn main() {
             let handle = app.handle().clone();
             apply_autostart(&handle, autostart);
             init_input(&handle);
+            audio::warm_up();
+
+            // Explicit window icon: the taskbar button otherwise shows no icon
+            if let Some(w) = app.get_webview_window("main") {
+                if let Ok(icon) = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png")) {
+                    let _ = w.set_icon(icon);
+                }
+            }
 
             // Overlay: transparent, never focused, click-through
             if let Some(w) = app.get_webview_window("overlay") {
