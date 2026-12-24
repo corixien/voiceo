@@ -61,10 +61,8 @@ if ($head -ne $remote) { throw "Lokales main ist nicht auf origin/main. Erst 'gi
 
 Step "Tag $Tag auf origin/main setzen und pushen (startet den Release-Build)"
 if ($tagExists) {
-    # Tag schon vorhanden: nur weiter, wenn er auf denselben Stand zeigt wie origin/main
-    $tagSha = (($remoteTag -split "\s+")[0])
-    if ($tagSha -ne $remote) { throw "Tag $Tag existiert und zeigt auf einen anderen Stand. Andere Version waehlen (-Version)." }
-    Write-Host "Tag $Tag existiert schon auf origin/main, wird wiederverwendet."
+    # Tag schon vorhanden (z. B. nach einem Abbruch): dessen Build wird abgewartet, nichts neu gepusht
+    Write-Host "Tag $Tag existiert schon auf GitHub, sein Build wird abgewartet."
 } else {
     git tag $Tag origin/main
     Invoke-Net { git push -q origin $Tag } | Out-Null
