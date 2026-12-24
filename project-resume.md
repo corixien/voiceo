@@ -40,6 +40,8 @@ Native Kotlin (no Compose, no NDK, AGP 9.4.1, Gradle 9.8.1, JDK 25 ok, minSdk 29
 - Sideloaded APKs hit Android's "restricted settings" for accessibility services: user must allow it (`android/scripts/enable-a11y.sh`). Latest release android-v0.2.1. Previous: 0.2.0 (signed v2+v3, cert SHA-256 ca05397a...06ce08, must stay identical). Audio callbacks must be posted to the main thread before touching WebViews.
 - Desktop UI hook: `app.js refreshStatus` uses `window.platformChecks` when present (Android only).
 
+Since 2026-12-24 the Android app also contains the Buddy assistant (`android/buddy/`, namespace `app.buddy.assistant`, minSdk 30, targetSdk 36, native libs built in CI). Read `docs/buddy-merge-log.md` before changing it.
+
 ## 5. Invariants and gotchas
 - Overlay must never take focus (`focusable: false`, `focus: false` in tauri.conf.json) and is click-through (`set_ignore_cursor_events(true)`).
 - Hotkey hook callback must stay fast: it only queues the key event; the worker thread evaluates combos. Windows drops low-level hooks that block too long.

@@ -49,3 +49,11 @@ Learning reads the text field Voiceo inserted into through Windows UI Automation
 ## Notes
 
 Groq free tier limits apply (Whisper 20 requests per minute, chat models 8000 tokens per minute). `project-resume.md` holds the current development state for new sessions.
+
+## Android: Assistent (Buddy)
+
+Die Android-App enthält [Buddy](https://github.com/ghorbelhamdi/buddy-android) (Apache-2.0, siehe `NOTICE`) unter `android/buddy/`.
+Bauen: `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug` (JDK 17 bis 25, Android-SDK 37). Mit `-PdevSuffix` installiert sich der Debug-Build neben der Release-App.
+
+Die nativen Bibliotheken (proot für die Linux-Umgebung) baut `android/native/build.sh` mit dem NDK; der Release-Workflow macht das auf Ubuntu.
+Lokal unter Linux: `ANDROID_NDK_HOME=<ndk> bash android/native/build.sh`. Ohne diese Dateien startet die App, die Linux-Umgebung des Assistenten aber nicht.
