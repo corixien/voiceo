@@ -12,7 +12,7 @@ param(
     [switch]$SkipPhone,
     [switch]$AllowUninstall,
     # Schluessel, mit dem die App auf dem Handy signiert ist (SHA-256, nur Hex).
-    [string]$ExpectedFingerprint = "ECC3BB84132BC160FF9A9F08D1BCACD4F734113D6DCF8193C73D4E828CDD77F0"
+    [string]$ExpectedFingerprint = "42C943CA1F56E9B5CE09FAD22185FC7B4259586FDB4B700595CB4E82C2CD7098"
 )
 $ErrorActionPreference = "Stop"
 
