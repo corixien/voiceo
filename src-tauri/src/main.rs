@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod audio;
+mod claude;
 mod config;
+mod deepgram;
 mod glossary;
 mod groq;
 mod hotkey;
@@ -312,7 +314,7 @@ fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
                 st.busy.store(false, Ordering::SeqCst);
                 let msg = if groq::is_transient(&e) {
                     *st.failed.lock().unwrap() = Some((backup, rate));
-                    "Groq nicht erreichbar. Tray: Letztes Diktat wiederholen".to_string()
+                    "Dienst nicht erreichbar. Tray: Letztes Diktat wiederholen".to_string()
                 } else {
                     e
                 };
@@ -321,6 +323,53 @@ fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
             }
         }
     });
+}
+
+/// Tries the enabled speech-to-text providers in priority order. The first one that answers wins;
+/// providers without a key are skipped.
+fn transcribe_chain(http: &reqwest::blocking::Client, s: &Settings, wav: Vec<u8>, terms: &[String]) -> Result<String, String> {
+    let mut last: Option<String> = None;
+    for p in s.stt_order.iter().filter(|p| p.enabled) {
+        let res = match p.id.as_str() {
+            "groq" if !s.api_key.trim().is_empty() => groq::transcribe(http, s, wav.clone(), terms),
+            "deepgram" if !s.deepgram_key.trim().is_empty() => deepgram::transcribe(http, s, wav.clone(), terms),
+            _ => continue,
+        };
+        match res {
+            Ok(t) => return Ok(t),
+            Err(e) => {
+                eprintln!("stt {} failed: {e}", p.id);
+                last = Some(e);
+            }
+        }
+    }
+    Err(last.unwrap_or_else(|| "Kein Speech-to-Text-Anbieter aktiv (Liste und API-Keys prüfen)".into()))
+}
+
+/// Tries the enabled cleanup providers in priority order. Returns the cleaned text (None = keep the
+/// raw text) and the last error if every provider failed.
+fn cleanup_chain(
+    http: &reqwest::blocking::Client,
+    s: &Settings,
+    system: &str,
+    raw: &str,
+    hints: &[(String, String)],
+    terms: &[String],
+) -> (Option<String>, Option<String>) {
+    let mut errs: Vec<String> = vec![];
+    for p in s.cleanup_order.iter().filter(|p| p.enabled) {
+        let res = match p.id.as_str() {
+            "claude" if !s.anthropic_key.trim().is_empty() => claude::cleanup(s, system, raw),
+            "groq" if !s.api_key.trim().is_empty() => groq::cleanup(http, s, raw, hints, terms),
+            _ => continue,
+        };
+        match res {
+            Ok(out) => return (out, None), // Ok(None): the model's answer was unusable, keep the raw text
+            Err(e) => errs.push(e),
+        }
+    }
+    let err = if errs.is_empty() { None } else { Some(errs.join(" / ")) };
+    (None, err)
 }
 
 const HALLUCINATIONS: &[&str] = &[
@@ -370,7 +419,7 @@ fn run_pipeline(
         }
     }
     terms.reverse(); // newest first: the prompt budget favors recent terms
-    let raw = groq::transcribe(&st.http, &s, wav, &terms)?;
+    let raw = transcribe_chain(&st.http, &s, wav, &terms)?;
     hotkey::diag(&format!("transcribed {} chars", raw.chars().count()));
     let lower = raw.to_lowercase();
     if raw.is_empty() || groq::is_prompt_echo(&raw) || (raw.chars().count() < 90 && HALLUCINATIONS.iter().any(|h| lower.contains(h))) {
@@ -382,12 +431,16 @@ fn run_pipeline(
     let mut warn = None;
     if s.cleanup && s.mode != "raw" && words >= s.min_words_cleanup {
         let hints = glossary::candidates(&raw, &terms);
-        match groq::cleanup(&st.http, &s, &raw, &hints, &terms) {
-            Ok(Some(t)) => text = t,
-            Ok(None) => {}
-            Err(e) => {
-                eprintln!("cleanup error: {e}");
-                warn = Some(format!("Cleanup fehlgeschlagen: {e}"));
+        if let Some(system) = groq::build_system(&s, &hints, &terms) {
+            let (out, err) = cleanup_chain(&st.http, &s, &system, &raw, &hints, &terms);
+            match out {
+                Some(t) => text = t,
+                None => {
+                    if let Some(e) = &err {
+                        eprintln!("cleanup error: {e}");
+                        warn = Some(format!("Cleanup fehlgeschlagen: {e}"));
+                    }
+                }
             }
         }
     }
@@ -539,6 +592,22 @@ fn test_api(state: State<AppState>, key: String) -> Result<String, String> {
 }
 
 #[tauri::command]
+fn test_deepgram(state: State<AppState>, key: String) -> Result<String, String> {
+    let http = state.http.clone();
+    let key = key.trim().to_string();
+    let n = off_runtime(move || deepgram::check_key(&http, &key))?;
+    Ok(n.to_string())
+}
+
+#[tauri::command]
+fn test_anthropic(state: State<AppState>, key: String) -> Result<String, String> {
+    let http = state.http.clone();
+    let key = key.trim().to_string();
+    let n = off_runtime(move || claude::check_key(&http, &key))?;
+    Ok(n.to_string())
+}
+
+#[tauri::command]
 fn list_inputs() -> Vec<String> {
     audio::list_inputs()
 }
@@ -561,6 +630,8 @@ fn system_status(state: State<AppState>) -> serde_json::Value {
         "hook": state.hook.load(Ordering::SeqCst),
         "learn": state.watcher.lock().unwrap().is_some(),
         "api_key": !state.settings.lock().unwrap().api_key.trim().is_empty(),
+        "deepgram_key": !state.settings.lock().unwrap().deepgram_key.trim().is_empty(),
+        "anthropic_key": !state.settings.lock().unwrap().anthropic_key.trim().is_empty(),
     })
 }
 
@@ -609,6 +680,15 @@ fn main() {
             apply_autostart(&handle, autostart);
             init_input(&handle);
             audio::warm_up();
+            // installed: resource folder; development: the source tree
+            let script = app
+                .path()
+                .resource_dir()
+                .map(|d| d.join("sidecar").join("cleanup.mjs"))
+                .ok()
+                .filter(|p| p.exists())
+                .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("sidecar").join("cleanup.mjs"));
+            claude::set_script(script);
 
             // Explicit window icon: the taskbar button otherwise shows no icon
             if let Some(w) = app.get_webview_window("main") {
@@ -687,6 +767,8 @@ fn main() {
             save_settings,
             key_labels,
             test_api,
+            test_deepgram,
+            test_anthropic,
             get_history,
             clear_history,
             system_status,

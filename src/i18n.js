@@ -7,6 +7,11 @@ window.I18N = {
 
     "general.sub": "Hotkey, Mikrofon, Groq.",
     "groq": "Groq", "apikey": "API-Key", "apikey.hint": "Bleibt lokal.", "test": "Testen", "testing": "Teste…",
+    "apikeys": "API-Keys", "deepgram.hint": "Nova-3 für Transkription.", "anthropic.hint": "Claude für die Nachbearbeitung.",
+    "stt.list": "Transkription · Reihenfolge", "stt.list.hint": "Oben wird zuerst versucht. Fällt ein Anbieter aus, kommt der nächste dran. Ziehen oder Pfeile nutzen.",
+    "cleanup.list": "Nachbearbeitung · Reihenfolge", "cleanup.list.hint": "Claude ist der Standard, Groq springt bei Ausfall ein. Anbieter ohne Key werden übersprungen.",
+    "up": "nach oben", "down": "nach unten", "nokey": "kein API-Key", "prio.ready": "bereit",
+    "claude.model": "Claude-Modell", "chatrot": "Chat neu starten nach", "chatrot.hint": "Anzahl Diktate in einem Claude-Chat. 0 = jedes Diktat eigener Chat.", "chatrot.words": "… oder nach so vielen Wörtern",
     "connected": "Verbunden, {n} Modelle",
     "dictation": "Diktat", "hotkey": "Hotkey", "hotkey.hint": "Beliebig viele Tasten. Esc = aus.", "change": "Ändern", "press": "Taste drücken…", "off": "aus",
         "behavior": "Verhalten", "hold": "Halten", "toggle": "Umschalten",
@@ -62,6 +67,11 @@ window.I18N = {
 
     "general.sub": "Hotkey, microphone, Groq.",
     "groq": "Groq", "apikey": "API key", "apikey.hint": "Stays local.", "test": "Test", "testing": "Testing…",
+    "apikeys": "API keys", "deepgram.hint": "Nova-3 for transcription.", "anthropic.hint": "Claude for cleanup.",
+    "stt.list": "Transcription · order", "stt.list.hint": "The top entry is tried first. If a provider fails, the next one is used. Drag or use the arrows.",
+    "cleanup.list": "Cleanup · order", "cleanup.list.hint": "Claude is the default, Groq takes over on failure. Providers without a key are skipped.",
+    "up": "move up", "down": "move down", "nokey": "no API key", "prio.ready": "ready",
+    "claude.model": "Claude model", "chatrot": "Start new chat after", "chatrot.hint": "Dictations per Claude chat. 0 = every dictation gets its own chat.", "chatrot.words": "… or after this many words",
     "connected": "Connected, {n} models",
     "dictation": "Dictation", "hotkey": "Hotkey", "hotkey.hint": "Any number of keys. Esc = off.", "change": "Change", "press": "Press a key…", "off": "off",
         "behavior": "Behavior", "hold": "Hold", "toggle": "Toggle",

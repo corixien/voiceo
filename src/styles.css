@@ -301,3 +301,42 @@ kbd { padding: 3px 9px; font-size: 12px; white-space: nowrap; }
 .scroll-list .row { min-height: 56px; padding-top: 12px; padding-bottom: 12px; }
 .scroll-list .row + .row { border-top: 1px solid var(--line); }
 .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); margin-left: 8px; vertical-align: 1px; }
+
+/* ---------- provider priority lists (speech-to-text and cleanup) ---------- */
+.prio { padding: 6px 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.prio-item {
+  display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 10px;
+  background: var(--field); border: 1px solid var(--line); border-radius: 14px;
+  transition: transform 0.35s var(--ease), border-color 0.25s, background 0.25s, opacity 0.25s, box-shadow 0.25s;
+  cursor: grab; user-select: none;
+}
+.prio-item:hover { border-color: var(--line2); }
+.prio-item.dragging { opacity: 0.45; cursor: grabbing; }
+.prio-item.over { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.prio-item.off { opacity: 0.55; }
+.prio-item .rank {
+  width: 26px; height: 26px; border-radius: 8px; flex: none; display: grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font: 600 12.5px var(--sans);
+}
+.prio-item.off .rank { background: var(--line); color: var(--faint); }
+.prio-item .grip { color: var(--faint); letter-spacing: -2px; font-size: 15px; flex: none; }
+.prio-item .info { flex: 1; min-width: 0; }
+.prio-item .info b { display: block; font-weight: 550; font-size: 14px; }
+.prio-item .info small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.prio-item .info small.warn { color: var(--bad); }
+.prio-item .ctl { display: flex; align-items: center; gap: 8px; flex: none; }
+.prio-item .arrow {
+  width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line2); background: transparent;
+  color: var(--muted); cursor: pointer; font-size: 13px; transition: transform 0.2s var(--spring), color 0.2s;
+}
+.prio-item .arrow:hover { color: var(--text); transform: translateY(-1px); }
+.prio-item .arrow[disabled] { opacity: 0.3; pointer-events: none; }
+.prio-item .switch { width: 40px; height: 23px; }
+.prio-item .switch i::after { width: 17px; height: 17px; }
+.prio-item .switch input:checked + i::after { transform: translateX(17px); }
+.prio-item .switch:active i::after { width: 19px; }
+.prio-item .switch input:checked:active + i::after { transform: translateX(13px); }
+.prio-item.moved { animation: prioPop 0.45s var(--spring); }
+@keyframes prioPop { 0% { transform: scale(0.97); } 100% { transform: scale(1); } }
+
+.list-hint { padding: 0 24px; margin: 0 0 4px; }

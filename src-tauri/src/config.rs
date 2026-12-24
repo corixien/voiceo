@@ -1,10 +1,37 @@
 use serde::{Deserialize, Serialize};
 use std::{fs, path::Path};
 
+/// One entry of a provider priority list. Lists are tried top to bottom; disabled entries are skipped.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Provider {
+    /// STT: "groq" | "deepgram"; cleanup: "claude" | "groq"
+    pub id: String,
+    pub enabled: bool,
+}
+
+fn provider(id: &str, enabled: bool) -> Provider {
+    Provider { id: id.into(), enabled }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
 pub struct Settings {
+    /// Groq key (Whisper transcription, Groq cleanup, learning)
     pub api_key: String,
+    /// Deepgram key (Nova-3 transcription)
+    pub deepgram_key: String,
+    /// Anthropic key (Claude cleanup)
+    pub anthropic_key: String,
+    /// speech-to-text providers in priority order
+    pub stt_order: Vec<Provider>,
+    /// cleanup providers in priority order
+    pub cleanup_order: Vec<Provider>,
+    /// Claude model for cleanup
+    pub claude_model: String,
+    /// start a new Claude chat after this many dictations (0 = every dictation is its own chat)
+    pub chat_rotate_after: u32,
+    /// start a new Claude chat once the dictated words in it exceed this count
+    pub chat_rotate_words: u32,
     /// Windows virtual-key codes that make up the hotkey
     pub hotkey: Vec<u16>,
     /// "hold" (push-to-talk) or "toggle"
@@ -57,6 +84,13 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             api_key: String::new(),
+            deepgram_key: String::new(),
+            anthropic_key: String::new(),
+            stt_order: vec![provider("groq", true), provider("deepgram", true)],
+            cleanup_order: vec![provider("claude", true), provider("groq", true)],
+            claude_model: "claude-haiku-5-5".into(),
+            chat_rotate_after: 20,
+            chat_rotate_words: 1500,
             hotkey: vec![0xA3], // VK_RCONTROL (right Ctrl)
             hotkey_mode: "hold".into(),
             learn_hotkey: vec![],
@@ -103,6 +137,10 @@ impl Settings {
         if s.llm_model.starts_with("llama-") {
             s.llm_model = Self::default().llm_model;
         }
+        // provider lists written by older versions: keep the saved order, add new providers at the end
+        let d = Self::default();
+        s.stt_order = merge_order(s.stt_order, d.stt_order);
+        s.cleanup_order = merge_order(s.cleanup_order, d.cleanup_order);
         s
     }
 
@@ -111,6 +149,22 @@ impl Settings {
         fs::write(path, json).map_err(|e| e.to_string())?;
         Ok(())
     }
+}
+
+/// Keeps the saved entries (dropping unknown ids and duplicates) and appends missing defaults.
+fn merge_order(saved: Vec<Provider>, defaults: Vec<Provider>) -> Vec<Provider> {
+    let mut out: Vec<Provider> = vec![];
+    for p in saved {
+        if defaults.iter().any(|d| d.id == p.id) && !out.iter().any(|o| o.id == p.id) {
+            out.push(p);
+        }
+    }
+    for d in defaults {
+        if !out.iter().any(|o| o.id == d.id) {
+            out.push(d);
+        }
+    }
+    out
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -132,5 +186,36 @@ pub fn load_history(path: &Path) -> Vec<HistoryItem> {
 pub fn save_history(path: &Path, items: &[HistoryItem]) {
     if let Ok(json) = serde_json::to_string(items) {
         let _ = fs::write(path, json);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn merge_order_keeps_saved_order_and_adds_new_providers() {
+        let saved = vec![provider("deepgram", false), provider("unknown", true), provider("groq", true)];
+        let merged = merge_order(saved, Settings::default().stt_order);
+        let ids: Vec<&str> = merged.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, vec!["deepgram", "groq"]);
+        assert!(!merged[0].enabled);
+    }
+
+    #[test]
+    fn merge_order_drops_duplicates() {
+        let saved = vec![provider("groq", true), provider("groq", false)];
+        let merged = merge_order(saved, Settings::default().cleanup_order);
+        assert_eq!(merged.iter().filter(|p| p.id == "groq").count(), 1);
+        assert_eq!(merged.len(), 2);
+    }
+
+    #[test]
+    fn old_settings_file_gets_new_defaults() {
+        let s: Settings = serde_json::from_str(r#"{"api_key":"gsk_x","llm_model":"qwen/qwen3.8-27b"}"#).unwrap();
+        assert_eq!(s.api_key, "gsk_x");
+        // missing fields come from Default: old files get the new provider lists automatically
+        assert_eq!(s.stt_order.first().map(|p| p.id.as_str()), Some("groq"));
+        assert_eq!(Settings::default().claude_model, "claude-haiku-5-5");
     }
 }

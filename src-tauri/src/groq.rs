@@ -73,7 +73,7 @@ fn send_retry(
 
 /// True for errors that are worth retrying later with the same audio.
 pub fn is_transient(err: &str) -> bool {
-    err.contains("Rate-Limit") || err.contains("Netzwerk") || err.contains("Groq 5")
+    err.contains("Rate-Limit") || err.contains("Netzwerk") || err.contains("Groq 5") || err.contains("Deepgram 5")
 }
 
 pub fn client() -> Client {
@@ -259,18 +259,11 @@ fn chat(http: &Client, s: &Settings, model: &str, system: &str, text: &str) -> R
     Err((code, api_error(resp)))
 }
 
-/// Returns None when cleanup is disabled for this mode or the result is unusable.
+/// Full cleanup system prompt (style, glossary terms, learned hints). None = cleanup off for this mode.
+/// Shared by every cleanup provider, so they all get the same instructions.
 /// `hints` = (heard, suggested term) pairs from the glossary.
-pub fn cleanup(
-    http: &Client,
-    s: &Settings,
-    text: &str,
-    hints: &[(String, String)],
-    terms: &[String],
-) -> Result<Option<String>, String> {
-    let Some(mut system) = mode_prompt(s) else {
-        return Ok(None);
-    };
+pub fn build_system(s: &Settings, hints: &[(String, String)], terms: &[String]) -> Option<String> {
+    let mut system = mode_prompt(s)?;
     if !terms.is_empty() {
         let list: Vec<&str> = terms.iter().take(80).map(String::as_str).collect();
         system.push_str(&format!("\nKnown names/terms (exact spelling): {}.", list.join(", ")));
@@ -282,6 +275,39 @@ pub fn cleanup(
             list.join("; ")
         ));
     }
+    Some(system)
+}
+
+/// Accepts a cleanup result only if it is non-empty and not a runaway rewrite. Strips think blocks
+/// and transcript tags. None = keep the raw text.
+pub fn sanitize(out: &str, text: &str) -> Option<String> {
+    let mut out = out.to_string();
+    if let (Some(a), Some(b)) = (out.find("<think>"), out.find("</think>")) {
+        if a < b {
+            out.replace_range(a..b + 8, "");
+        }
+    }
+    for tag in ["<transcript>", "</transcript>"] {
+        out = out.replace(tag, "");
+    }
+    let out = out.trim().to_string();
+    if out.is_empty() || out.chars().count() > text.chars().count() * 3 + 80 {
+        return None;
+    }
+    Some(out)
+}
+
+/// Returns None when cleanup is disabled for this mode or the result is unusable.
+pub fn cleanup(
+    http: &Client,
+    s: &Settings,
+    text: &str,
+    hints: &[(String, String)],
+    terms: &[String],
+) -> Result<Option<String>, String> {
+    let Some(system) = build_system(s, hints, terms) else {
+        return Ok(None);
+    };
 
     let mut models: Vec<&str> = vec![s.llm_model.as_str()];
     models.extend(FALLBACK_MODELS.iter().copied().filter(|m| *m != s.llm_model));
@@ -298,25 +324,9 @@ pub fn cleanup(
         }
     }
     let v = result.ok_or(last_err)?;
-    let mut out = v["choices"][0]["message"]["content"]
-        .as_str()
-        .unwrap_or("")
-        .trim()
-        .to_string();
-    if let (Some(a), Some(b)) = (out.find("<think>"), out.find("</think>")) {
-        if a < b {
-            out.replace_range(a..b + 8, "");
-        }
-    }
-    for tag in ["<transcript>", "</transcript>"] {
-        out = out.replace(tag, "");
-    }
-    let out = out.trim().to_string();
+    let raw = v["choices"][0]["message"]["content"].as_str().unwrap_or("");
     // Sanity: fall back to raw when the model rambled or returned nothing.
-    if out.is_empty() || out.chars().count() > text.chars().count() * 3 + 80 {
-        return Ok(None);
-    }
-    Ok(Some(out))
+    Ok(sanitize(raw, text))
 }
 
 /// Asks the LLM which systematic recognition fixes the user made when editing a dictation.
@@ -365,4 +375,22 @@ At most 8 entries. If nothing qualifies return {\"entries\":[]}.";
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sanitize;
+
+    #[test]
+    fn sanitize_strips_think_and_tags() {
+        let out = sanitize("<think>hmm</think><transcript>Hallo, Welt.</transcript>", "hallo welt").unwrap();
+        assert_eq!(out, "Hallo, Welt.");
+    }
+
+    #[test]
+    fn sanitize_rejects_empty_and_runaway_answers() {
+        assert!(sanitize("   ", "hallo").is_none());
+        let long = "x ".repeat(500);
+        assert!(sanitize(&long, "hallo").is_none());
+    }
 }

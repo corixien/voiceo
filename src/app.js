@@ -20,7 +20,7 @@ function setLang(l) {
   window.LANG = l; S.ui_lang = l;
   applyI18n();
   $$("select[data-k]").forEach((s) => s.rebuild && s.rebuild());
-  renderModes(); renderHotkey(); refreshStatus();
+  renderModes(); renderHotkey(); renderPrios(); refreshStatus();
   invoke("get_learned").then(renderLearned);
   if ($("#tab-history").classList.contains("active")) renderHistory();
   queueSave();
@@ -180,6 +180,7 @@ function bind() {
       else if (el.type === "number") S[k] = parseFloat(el.value) || 0;
       else S[k] = el.value;
       if (k === "mode" || k === "cleanup") renderModes();
+      if (["api_key", "deepgram_key", "anthropic_key", "claude_model", "llm_model"].includes(k) && $("#stt-list")) renderPrios();
       if (k === "theme" || k === "font") applyTheme();
       if (k === "ui_lang") { setLang(S[k]); return; }
       queueSave();
@@ -324,13 +325,94 @@ async function addLearned() {
 $("#l-add").onclick = addLearned;
 ["#l-from", "#l-to"].forEach((id) => $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") addLearned(); }));
 
-// ---------- api test ----------
-$("#test-key").onclick = async () => {
-  const row = $("#key-msg-row"), msg = $("#key-msg");
-  row.style.display = ""; msg.className = "hint"; msg.textContent = t("testing");
-  try { const n = await invoke("test_api", { key: S.api_key || "" }); msg.textContent = t("connected", { n }); msg.className = "msg-ok"; mascot.react("done", 1400, true); }
-  catch (e) { msg.textContent = String(e); msg.className = "msg-bad"; mascot.react("error", 1600); }
+// ---------- api tests (one handler for every key) ----------
+const KEY_TESTS = {
+  groq: { cmd: "test_api", field: "api_key" },
+  deepgram: { cmd: "test_deepgram", field: "deepgram_key" },
+  anthropic: { cmd: "test_anthropic", field: "anthropic_key" },
 };
+$$("button[data-test]").forEach((btn) => {
+  const cfg = KEY_TESTS[btn.dataset.test];
+  btn.onclick = async () => {
+    const row = $(`.msg-row[data-msg="${btn.dataset.test}"]`), msg = $("span", row);
+    row.style.display = ""; msg.className = "hint"; msg.textContent = t("testing");
+    try { const n = await invoke(cfg.cmd, { key: S[cfg.field] || "" }); msg.textContent = t("connected", { n }); msg.className = "msg-ok"; mascot.react("done", 1400, true); }
+    catch (e) { msg.textContent = String(e); msg.className = "msg-bad"; mascot.react("error", 1600); }
+  };
+});
+
+// ---------- provider priority lists (speech-to-text, cleanup) ----------
+// Top entry is tried first; a failing provider hands over to the next enabled one.
+const PROVIDERS = {
+  stt: {
+    key: "stt_order", box: "#stt-list",
+    meta: {
+      groq: { name: () => "Groq · Whisper large-v3", field: "api_key" },
+      deepgram: { name: () => "Deepgram · Nova-3", field: "deepgram_key" },
+    },
+  },
+  cleanup: {
+    key: "cleanup_order", box: "#cleanup-list",
+    meta: {
+      claude: { name: () => `Claude · ${S.claude_model || "claude-haiku-5-5"}`, field: "anthropic_key" },
+      groq: { name: () => `Groq · ${S.llm_model || "qwen/qwen3.8-27b"}`, field: "api_key" },
+    },
+  },
+};
+let dragId = null;
+
+function setOrder(kind, order) {
+  S[PROVIDERS[kind].key] = order;
+  renderPrio(kind);
+  queueSave();
+}
+
+function renderPrio(kind, movedId = null) {
+  const cfg = PROVIDERS[kind], box = $(cfg.box);
+  const list = S[cfg.key] || [];
+  box.innerHTML = "";
+  list.forEach((p, i) => {
+    const m = cfg.meta[p.id];
+    if (!m) return;
+    const ready = !!(S[m.field] || "").trim();
+    const el = document.createElement("div");
+    el.className = "prio-item" + (p.enabled ? "" : " off") + (p.id === movedId ? " moved" : "");
+    el.draggable = true;
+    el.dataset.id = p.id;
+    el.innerHTML = `
+      <span class="rank">${i + 1}</span>
+      <span class="grip" aria-hidden="true">⋮⋮</span>
+      <div class="info"><b></b><small></small></div>
+      <div class="ctl">
+        <button class="arrow up" type="button" title="${t("up")}" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button class="arrow down" type="button" title="${t("down")}" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
+        <label class="switch"><input type="checkbox" ${p.enabled ? "checked" : ""}><i></i></label>
+      </div>`;
+    $("b", el).textContent = m.name();
+    const small = $("small", el);
+    small.textContent = ready ? t("prio.ready") : t("nokey");
+    small.classList.toggle("warn", !ready);
+
+    $(".up", el).onclick = (e) => { e.stopPropagation(); const o = [...list]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; setOrder(kind, o); renderPrio(kind, p.id); };
+    $(".down", el).onclick = (e) => { e.stopPropagation(); const o = [...list]; [o[i + 1], o[i]] = [o[i], o[i + 1]]; setOrder(kind, o); renderPrio(kind, p.id); };
+    $(".switch input", el).onchange = (e) => { p.enabled = e.target.checked; setOrder(kind, list); };
+    $(".switch", el).onclick = (e) => e.stopPropagation();
+
+    el.addEventListener("dragstart", (e) => { dragId = p.id; el.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", p.id); });
+    el.addEventListener("dragend", () => { dragId = null; el.classList.remove("dragging"); $$(".over", box).forEach((x) => x.classList.remove("over")); });
+    el.addEventListener("dragover", (e) => { if (dragId === null) return; e.preventDefault(); el.classList.add("over"); });
+    el.addEventListener("dragleave", () => el.classList.remove("over"));
+    el.addEventListener("drop", (e) => {
+      e.preventDefault();
+      if (dragId === null || dragId === p.id) return;
+      const from = list.findIndex((x) => x.id === dragId), to = list.findIndex((x) => x.id === p.id);
+      const o = [...list]; const [moved] = o.splice(from, 1); o.splice(to, 0, moved);
+      setOrder(kind, o); renderPrio(kind, dragId);
+    });
+    box.appendChild(el);
+  });
+}
+function renderPrios() { renderPrio("stt"); renderPrio("cleanup"); }
 
 // ---------- status ----------
 async function refreshStatus() {
@@ -395,7 +477,7 @@ addEventListener("resize", moveIndicator);
   applyI18n();
   // the device list takes ~0.5 s to enumerate: fill it in after the page is usable
   const devices = invoke("list_inputs").catch(() => []);
-  bind(); applyI18n(); renderModes(); renderHotkey(); refreshStatus(); moveIndicator();
+  bind(); applyI18n(); renderModes(); renderHotkey(); renderPrios(); refreshStatus(); moveIndicator();
   devices.then((list) => {
     const sel = $("#mic-select");
     list.forEach((n) => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });

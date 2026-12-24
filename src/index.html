@@ -32,15 +32,31 @@
     <p class="sub" data-i18n="general.sub"></p>
 
     <div class="card">
-      <h2 data-i18n="groq"></h2>
+      <h2 data-i18n="apikeys"></h2>
       <div class="row">
-        <div class="l"><b data-i18n="apikey"></b><small data-i18n="apikey.hint"></small></div>
+        <div class="l"><b>Groq</b><small data-i18n="apikey.hint"></small></div>
         <div class="r">
           <input type="password" data-k="api_key" placeholder="gsk_…" autocomplete="off" spellcheck="false">
-          <button class="btn" id="test-key" data-i18n="test"></button>
+          <button class="btn" data-test="groq" data-i18n="test"></button>
         </div>
       </div>
-      <div class="row" id="key-msg-row" style="display:none;min-height:0;padding:12px 24px"><span id="key-msg"></span></div>
+      <div class="row msg-row" data-msg="groq" style="display:none;min-height:0;padding:12px 24px"><span></span></div>
+      <div class="row">
+        <div class="l"><b>Deepgram</b><small data-i18n="deepgram.hint"></small></div>
+        <div class="r">
+          <input type="password" data-k="deepgram_key" placeholder="Deepgram-Key" autocomplete="off" spellcheck="false">
+          <button class="btn" data-test="deepgram" data-i18n="test"></button>
+        </div>
+      </div>
+      <div class="row msg-row" data-msg="deepgram" style="display:none;min-height:0;padding:12px 24px"><span></span></div>
+      <div class="row">
+        <div class="l"><b>Anthropic</b><small data-i18n="anthropic.hint"></small></div>
+        <div class="r">
+          <input type="password" data-k="anthropic_key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+          <button class="btn" data-test="anthropic" data-i18n="test"></button>
+        </div>
+      </div>
+      <div class="row msg-row" data-msg="anthropic" style="display:none;min-height:0;padding:12px 24px"><span></span></div>
     </div>
 
     <div class="card">
@@ -77,6 +93,18 @@
         <div class="l"><b data-i18n="autostart"></b><small data-i18n="autostart.hint"></small></div>
         <label class="switch"><input type="checkbox" data-k="autostart"><i></i></label>
       </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="stt.list"></h2>
+      <p class="hint list-hint" data-i18n="stt.list.hint"></p>
+      <div class="prio" id="stt-list"></div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="cleanup.list"></h2>
+      <p class="hint list-hint" data-i18n="cleanup.list.hint"></p>
+      <div class="prio" id="cleanup-list"></div>
     </div>
 
     <div class="card">
@@ -195,6 +223,18 @@
       <div class="row">
         <div class="l"><b data-i18n="llm"></b></div>
         <input type="text" data-k="llm_model" data-opts="openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b" spellcheck="false">
+      </div>
+      <div class="row">
+        <div class="l"><b data-i18n="claude.model"></b></div>
+        <input type="text" data-k="claude_model" data-opts="claude-haiku-5-5,claude-sonnet-5-5,claude-opus-5-5" spellcheck="false">
+      </div>
+      <div class="row">
+        <div class="l"><b data-i18n="chatrot"></b><small data-i18n="chatrot.hint"></small></div>
+        <input type="number" data-k="chat_rotate_after" min="0" max="200" step="1">
+      </div>
+      <div class="row">
+        <div class="l"><b data-i18n="chatrot.words"></b></div>
+        <input type="number" data-k="chat_rotate_words" min="100" max="20000" step="100">
       </div>
     </div>
 

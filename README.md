@@ -16,10 +16,13 @@ Requirements: [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC too
 
 ```powershell
 npm install
+cd src-tauri\sidecar; npm install; cd ..\..
 npm run tauri build
 ```
 
-The build produces an installer in `src-tauri\target\release\bundle\nsis\`. Run it once; Voiceo then starts with Windows, minimized to the tray. Open it from the tray icon to enter your Groq API key (free at console.groq.com) and check the status list on the General page.
+The `sidecar` folder holds the Claude cleanup worker (Claude Agent SDK). It needs its own `npm install` and is bundled into the installer. Claude cleanup runs it with Node.js, so Node.js must be on the PATH of the installed app too.
+
+The build produces an installer in `src-tauri\target\release\bundle\nsis\`. Run it once; Voiceo then starts with Windows, minimized to the tray. Open it from the tray icon to enter your API keys: Groq (free at console.groq.com), optional Deepgram (Nova-3) and Anthropic (Claude cleanup) and check the status list on the General page.
 
 Development: `npm run tauri dev`.
 
