@@ -81,8 +81,22 @@
       <div class="row"><div class="l"><b id="kb-lock-t"></b><small id="kb-lock-s"></small></div><label class="switch"><input type="checkbox" data-k="kb_button_locked"><i></i></label></div>
       <div class="row"><div class="l"><b id="kb-reset-t"></b></div><button class="btn" id="kb-reset"></button></div>`;
     sec.querySelector(".card").after(card);
+    const assistant = document.createElement("div");
+    assistant.className = "card";
+    assistant.id = "assistant-card";
+    assistant.innerHTML = `<h2 id="as-h"></h2>
+      <div class="row"><div class="l"><b id="as-t"></b><small id="as-s"></small></div><button class="btn primary" id="as-open"></button></div>
+      <div class="row"><div class="l"><small id="as-credit"></small></div></div>`;
+    sec.querySelector(".card").before(assistant);
+    assistant.querySelector("#as-open").onclick = () => { __TAURI__.core.invoke("open_assistant"); };
     const fill = () => {
       const T = (id, v) => { card.querySelector("#" + id).textContent = v; };
+      const A = (id, v) => { assistant.querySelector("#" + id).textContent = v; };
+      A("as-h", de() ? "Assistent" : "Assistant");
+      A("as-t", de() ? "Claude Code, Codex und mehr auf dem Handy" : "Claude Code, Codex and more on the phone");
+      A("as-s", de() ? "Chats, Handysteuerung, Routinen. Braucht einmalig die Einrichtung im Assistenten." : "Chats, phone control, routines. Needs a one-time setup in the assistant.");
+      A("as-open", de() ? "Öffnen" : "Open");
+      A("as-credit", de() ? "Der Assistent basiert auf Buddy von ghorbelhamdi (Apache-2.0)." : "The assistant is based on Buddy by ghorbelhamdi (Apache-2.0).");
       T("kb-h", de() ? "Tastatur-Button" : "Keyboard button");
       T("kb-on-t", de() ? "Button über der Tastatur" : "Button above the keyboard");
       T("kb-on-s", de() ? "Erscheint mit der Tastatur. Tippen startet das Diktat, nochmal tippen beendet es." : "Appears with the keyboard. Tap to start dictation, tap again to stop.");

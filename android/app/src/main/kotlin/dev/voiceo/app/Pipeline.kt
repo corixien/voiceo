@@ -29,7 +29,7 @@ object Pipeline {
         val words = raw.trim().split(Regex("\\s+")).size
         if (s.optBoolean("cleanup", true) && s.optString("mode") != "raw" && words >= s.optInt("min_words_cleanup", 3)) {
             val hints = Glossary.candidates(ctx, raw, terms)
-            val (out, err) = cleanupChain(s, raw, hints, terms, groq)
+            val (out, err) = cleanupChain(ctx, s, raw, hints, terms, groq)
             if (out != null) text = out
             if (err != null) warn = "Cleanup fehlgeschlagen: $err"
         }
@@ -39,36 +39,33 @@ object Pipeline {
 
     /** Enabled speech-to-text providers in priority order; the first that answers wins. Providers without a key are skipped. */
     private fun transcribeChain(s: org.json.JSONObject, wav: ByteArray, terms: List<String>, groq: Groq): String {
-        var last: Exception? = null
-        for ((id, enabled) in s.providers("stt_order")) {
-            if (!enabled) continue
-            try {
-                when (id) {
-                    "groq" -> if (s.optString("api_key").isNotBlank()) return groq.transcribe(s, wav, terms)
-                    "deepgram" -> if (s.optString("deepgram_key").isNotBlank()) return Deepgram().transcribe(s.optString("deepgram_key"), s, wav, terms)
-                }
-            } catch (e: Groq.ApiError) {
-                last = e
-            }
+        val r = Chain.first(s.providers("stt_order"), { id ->
+            (id == "groq" && s.optString("api_key").isNotBlank()) || (id == "deepgram" && s.optString("deepgram_key").isNotBlank())
+        }) { id ->
+            if (id == "groq") groq.transcribe(s, wav, terms) else Deepgram().transcribe(s.optString("deepgram_key"), s, wav, terms)
         }
-        throw last ?: Groq.ApiError(0, "Kein Speech-to-Text-Anbieter aktiv (Liste und API-Keys prüfen)")
+        return r.value ?: throw r.errors.lastOrNull() ?: Groq.ApiError(0, "Kein Speech-to-Text-Anbieter aktiv (Liste und API-Keys prüfen)")
     }
 
-    /** Returns (cleaned text or null for "keep the raw text", last error when every provider failed). */
-    private fun cleanupChain(s: org.json.JSONObject, raw: String, hints: List<Pair<String, String>>, terms: List<String>, groq: Groq): Pair<String?, String?> {
+    /**
+     * Returns (cleaned text or null for "keep the raw text", last error when every provider failed).
+     * Claude runs through the assistant's Claude Code (the user's plan); an entered API key is the fallback.
+     */
+    private fun cleanupChain(ctx: Context, s: org.json.JSONObject, raw: String, hints: List<Pair<String, String>>, terms: List<String>, groq: Groq): Pair<String?, String?> {
         val system = groq.systemPrompt(s, hints, terms) ?: return null to null
-        val errs = mutableListOf<String>()
-        for ((id, enabled) in s.providers("cleanup_order")) {
-            if (!enabled) continue
-            try {
-                when (id) {
-                    "claude" -> if (s.optString("anthropic_key").isNotBlank()) return Claude().cleanup(s, system, raw) to null
-                    "groq" -> if (s.optString("api_key").isNotBlank()) return groq.cleanup(s, raw, hints, terms) to null
-                }
-            } catch (e: Groq.ApiError) {
-                errs.add(e.message ?: "unbekannter Fehler")
-            }
+        val plan = app.buddy.assistant.VoiceoBuddy.claudeReady(ctx)
+        val key = s.optString("anthropic_key").isNotBlank()
+        val r = Chain.first(s.providers("cleanup_order"), { id ->
+            (id == "claude" && (plan || key)) || (id == "groq" && s.optString("api_key").isNotBlank())
+        }) { id ->
+            if (id == "groq") groq.cleanup(s, raw, hints, terms)
+            else if (plan) {
+                val out = app.buddy.assistant.VoiceoBuddy.claude(ctx, s.optString("claude_model"), system + Claude.ISOLATION_NOTE,
+                    "<transcript>\n$raw\n</transcript>")
+                Claude.cleanOutput(out, raw)
+            } else Claude().cleanup(s, system, raw)
         }
-        return null to errs.takeIf { it.isNotEmpty() }?.joinToString(" / ")
+        if (r.answered) return r.value to null
+        return null to r.errors.takeIf { it.isNotEmpty() }?.joinToString(" / ") { it.message ?: "unbekannter Fehler" }
     }
 }

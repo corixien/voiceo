@@ -172,6 +172,7 @@ class MainActivity : Activity(), Dictation.Listener {
                 .put("api_key", store.settings().optString("api_key").isNotBlank())
                 .put("deepgram_key", store.settings().optString("deepgram_key").isNotBlank())
                 .put("anthropic_key", store.settings().optString("anthropic_key").isNotBlank())
+                .put("claude_login", app.buddy.assistant.VoiceoBuddy.claudeReady(this@MainActivity))
                 .put("accessibility", accessibilityEnabled())
                 .put("restricted", accessibilityRestricted())
                 .put("mic", Dictation.hasMic(this@MainActivity))
@@ -184,6 +185,10 @@ class MainActivity : Activity(), Dictation.Listener {
                     else ensurePermissions()
                 }
                 "false"
+            }
+            "open_assistant" -> {
+                runOnUiThread { app.buddy.assistant.VoiceoBuddy.openAssistant(this@MainActivity) }
+                "null"
             }
             "open_app_info" -> {
                 runOnUiThread { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))) }

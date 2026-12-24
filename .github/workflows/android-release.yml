@@ -17,6 +17,10 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;35.0.0"
+      - name: Native libraries (proot for the assistant's Linux)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.13846066" >/dev/null || true
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.13846066" bash android/native/build.sh
       - name: Decode keystore
         if: ${{ env.KS_B64 != '' }}
         run: echo "$KS_B64" | tr -d " \r\n\"" | base64 -d > "$RUNNER_TEMP/release.jks"
@@ -31,7 +35,7 @@ jobs:
           export VOICEO_VERSION_NAME="${GITHUB_REF_NAME#android-v}"
           export VOICEO_VERSION_CODE="$GITHUB_RUN_NUMBER"
           echo 'sdk.dir='"$ANDROID_HOME" > local.properties
-          ./gradlew :app:assembleRelease
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease
           mkdir -p ../dist
           cp app/build/outputs/apk/release/*.apk "../dist/voiceo-${GITHUB_REF_NAME#android-v}.apk"
       - uses: softprops/action-gh-release@v2

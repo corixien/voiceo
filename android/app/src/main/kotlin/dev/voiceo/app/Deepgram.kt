@@ -6,14 +6,14 @@ import java.net.URL
 import java.net.URLEncoder
 
 /** Deepgram Nova-3 speech-to-text. Port of src-tauri/src/deepgram.rs. */
-class Deepgram {
+class Deepgram(private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }) {
     private val base = "https://api.deepgram.com/v1"
     private val maxKeyterms = 50
 
     private class Resp(val code: Int, val body: String)
 
     private fun once(path: String, key: String, body: ByteArray?): Resp {
-        val c = URL(base + path).openConnection() as HttpURLConnection
+        val c = open(URL(base + path))
         try {
             c.connectTimeout = 8_000
             c.readTimeout = 60_000

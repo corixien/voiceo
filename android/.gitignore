@@ -9,3 +9,5 @@ keystore.properties
 *.iml
 .cxx/
 captures/
+app/src/main/jniLibs/
+native/build/

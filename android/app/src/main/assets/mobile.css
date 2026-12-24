@@ -44,3 +44,7 @@ html.android .row .r { min-width: 0; flex-wrap: nowrap; justify-content: stretch
 html.android .row .r input { flex: 1 1 auto; min-width: 0; width: auto; }
 html.android .row .r .btn { flex: none; }
 html.android .row .l small strong { color: var(--text); font-weight: 600; }
+
+/* the Claude row: text on top, login state and button below it */
+html.android .row:has(#claude-phone-state) { flex-wrap: wrap; }
+html.android .row:has(#claude-phone-state) .l { flex-basis: 100%; }
