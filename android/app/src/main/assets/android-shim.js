@@ -42,14 +42,14 @@
   window.platformChecks = async (s) => {
     const row = (ok, name, okText, badText) => [ok, name, ok ? okText : badText];
     const checks = [
-      row(s.api_key, "API-Key", de() ? "Gesetzt" : "Set", de() ? "Fehlt" : "Missing"),
+      row(s.api_key || s.deepgram_key, de() ? "Speech-to-Text-Key" : "Speech-to-text key", de() ? "Gesetzt" : "Set", de() ? "Fehlt" : "Missing"),
       row(s.accessibility, de() ? "Bedienungshilfe" : "Accessibility service", de() ? "Aktiv: Overlay, Einfügen, Lernen" : "On: overlay, insert, learn",
         s.restricted ? (de() ? "Von Android gesperrt (App nicht aus einem Store): per adb freigeben, siehe README" : "Blocked by Android (app not from a store): allow it via adb, see README")
                      : (de() ? "Aus. Nötig für Overlay, Einfügen und Lernen" : "Off. Needed for overlay, insert and learning")),
       row(s.mic, de() ? "Mikrofon" : "Microphone", de() ? "Erlaubt" : "Allowed", de() ? "Nicht erlaubt" : "Not allowed"),
       row(s.notifications, de() ? "Benachrichtigung" : "Notification", de() ? "Erlaubt" : "Allowed", de() ? "Aus. Nötig für die Aufnahme-Anzeige" : "Off. Needed for the recording notice"),
     ];
-    return { checks, needSetup: !(s.accessibility && s.mic && s.notifications), core: s.accessibility && s.mic && s.api_key };
+    return { checks, needSetup: !(s.accessibility && s.mic && s.notifications), core: s.accessibility && s.mic && !!(s.api_key || s.deepgram_key) };
   };
 
   window.addEventListener("DOMContentLoaded", () => {

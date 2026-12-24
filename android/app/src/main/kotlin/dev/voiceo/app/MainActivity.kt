@@ -166,8 +166,12 @@ class MainActivity : Activity(), Dictation.Listener {
             "get_history" -> store.history().toString()
             "clear_history" -> { store.clearHistory(); "null" }
             "test_api" -> Groq(this@MainActivity).checkKey(a.optString("key")).toString().let { JSONObject.quote(it) }
+            "test_deepgram" -> Deepgram().checkKey(a.optString("key")).toString().let { JSONObject.quote(it) }
+            "test_anthropic" -> Claude().checkKey(a.optString("key")).toString().let { JSONObject.quote(it) }
             "system_status" -> JSONObject()
                 .put("api_key", store.settings().optString("api_key").isNotBlank())
+                .put("deepgram_key", store.settings().optString("deepgram_key").isNotBlank())
+                .put("anthropic_key", store.settings().optString("anthropic_key").isNotBlank())
                 .put("accessibility", accessibilityEnabled())
                 .put("restricted", accessibilityRestricted())
                 .put("mic", Dictation.hasMic(this@MainActivity))

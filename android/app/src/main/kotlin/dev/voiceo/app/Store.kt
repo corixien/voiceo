@@ -88,10 +88,21 @@ class Store(ctx: Context) {
     fun clearHistory() = synchronized(lock) { historyFile.writeText("[]") }
 
     companion object {
+        /** Priority list with every id enabled, top first. */
+        private fun providerOrder(vararg ids: String): JSONArray =
+            JSONArray().also { a -> ids.forEach { a.put(JSONObject().put("id", it).put("enabled", true)) } }
+
         fun defaults(): JSONObject {
             val de = java.util.Locale.getDefault().language == "de"
             return JSONObject()
                 .put("api_key", "")
+                .put("deepgram_key", "")
+                .put("anthropic_key", "")
+                .put("stt_order", providerOrder("groq", "deepgram"))
+                .put("cleanup_order", providerOrder("claude", "groq"))
+                .put("claude_model", "claude-haiku-5-5")
+                .put("chat_rotate_after", 20)
+                .put("chat_rotate_words", 1500)
                 .put("hotkey", JSONArray())
                 .put("hotkey_mode", "toggle")
                 .put("learn_hotkey", JSONArray())
@@ -134,4 +145,10 @@ class Store(ctx: Context) {
 fun JSONObject.strs(key: String): List<String> {
     val a = optJSONArray(key) ?: return emptyList()
     return (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+}
+
+/** [id, enabled] pairs of a provider priority list (stt_order, cleanup_order). */
+fun JSONObject.providers(key: String): List<Pair<String, Boolean>> {
+    val a = optJSONArray(key) ?: return emptyList()
+    return (0 until a.length()).map { val o = a.getJSONObject(it); o.optString("id") to o.optBoolean("enabled", true) }
 }

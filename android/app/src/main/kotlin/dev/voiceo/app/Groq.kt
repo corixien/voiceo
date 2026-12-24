@@ -179,14 +179,20 @@ class Groq(private val ctx: Context, private val notify: (String) -> Unit = {}) 
         return JSONObject(check(send(s.optString("api_key"), "/chat/completions", "POST", "application/json", { bytes })))
     }
 
-    /** Returns null when cleanup is off for this mode or the result is unusable. */
-    fun cleanup(s: JSONObject, text: String, hints: List<Pair<String, String>>, terms: List<String>): String? {
+    /** Full cleanup system prompt (style, terms, hints) shared by every cleanup provider; null = cleanup off. */
+    fun systemPrompt(s: JSONObject, hints: List<Pair<String, String>>, terms: List<String>): String? {
         var system = modePrompt(s) ?: return null
         if (terms.isNotEmpty()) system += "\nKnown names/terms (exact spelling): ${terms.take(80).joinToString(", ")}."
         if (hints.isNotEmpty()) {
             system += "\nPossibly misheard terms (apply ONLY if it clearly fits the context): " +
                 hints.joinToString("; ") { "\"${it.first}\" may be \"${it.second}\"" } + "."
         }
+        return system
+    }
+
+    /** Returns null when cleanup is off for this mode or the result is unusable. */
+    fun cleanup(s: JSONObject, text: String, hints: List<Pair<String, String>>, terms: List<String>): String? {
+        val system = systemPrompt(s, hints, terms) ?: return null
         val primary = s.optString("llm_model")
         val models = listOf(primary) + FALLBACK_MODELS.filter { it != primary }
         var lastErr: ApiError? = null
