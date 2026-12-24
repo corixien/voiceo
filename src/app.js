@@ -329,8 +329,23 @@ $("#l-add").onclick = addLearned;
 const KEY_TESTS = {
   groq: { cmd: "test_api", field: "api_key" },
   deepgram: { cmd: "test_deepgram", field: "deepgram_key" },
-  anthropic: { cmd: "test_anthropic", field: "anthropic_key" },
+  anthropic: { cmd: "test_anthropic", field: "anthropic_key" },   // phone only (desktop uses the Claude login)
 };
+const ANDROID = document.documentElement.classList.contains("android") || !!window.platformChecks;
+// Desktop: Claude is ready when the Claude Code login exists. Phone: the Anthropic key.
+let claudeSignedIn = false;
+async function refreshClaude() {
+  const before = claudeSignedIn;
+  if (ANDROID) claudeSignedIn = !!(S.anthropic_key || "").trim();
+  else { try { claudeSignedIn = await invoke("claude_status"); } catch (_) { claudeSignedIn = false; } }
+  const el = $("#claude-state");
+  if (el) { el.textContent = t(claudeSignedIn ? "claude.on" : "claude.off"); el.classList.toggle("on", claudeSignedIn); }
+  if (claudeSignedIn !== before) renderPrios();   // only on change: a re-render would cancel a drag in progress
+}
+$("#claude-login")?.addEventListener("click", async () => {
+  try { await invoke("claude_login"); toast(t("claude.console")); }
+  catch (e) { toast(String(e)); }
+});
 $$("button[data-test]").forEach((btn) => {
   const cfg = KEY_TESTS[btn.dataset.test];
   btn.onclick = async () => {
@@ -347,15 +362,15 @@ const PROVIDERS = {
   stt: {
     key: "stt_order", box: "#stt-list",
     meta: {
-      groq: { name: () => "Groq · Whisper large-v3", field: "api_key" },
-      deepgram: { name: () => "Deepgram · Nova-3", field: "deepgram_key" },
+      groq: { name: () => "Groq · Whisper large-v3", ready: () => !!(S.api_key || "").trim() },
+      deepgram: { name: () => "Deepgram · Nova-3", ready: () => !!(S.deepgram_key || "").trim() },
     },
   },
   cleanup: {
     key: "cleanup_order", box: "#cleanup-list",
     meta: {
-      claude: { name: () => `Claude · ${S.claude_model || "claude-haiku-5-5"}`, field: "anthropic_key" },
-      groq: { name: () => `Groq · ${S.llm_model || "qwen/qwen3.8-27b"}`, field: "api_key" },
+      claude: { name: () => `Claude · ${S.claude_model || "claude-haiku-5-5"}`, ready: () => claudeSignedIn, notReady: () => t(ANDROID ? "nokey" : "nologin") },
+      groq: { name: () => `Groq · ${S.llm_model || "qwen/qwen3.8-27b"}`, ready: () => !!(S.api_key || "").trim() },
     },
   },
 };
@@ -374,7 +389,7 @@ function renderPrio(kind, movedId = null) {
   list.forEach((p, i) => {
     const m = cfg.meta[p.id];
     if (!m) return;
-    const ready = !!(S[m.field] || "").trim();
+    const ready = m.ready();
     const el = document.createElement("div");
     el.className = "prio-item" + (p.enabled ? "" : " off") + (p.id === movedId ? " moved" : "");
     el.draggable = true;
@@ -390,7 +405,7 @@ function renderPrio(kind, movedId = null) {
       </div>`;
     $("b", el).textContent = m.name();
     const small = $("small", el);
-    small.textContent = ready ? t("prio.ready") : t("nokey");
+    small.textContent = ready ? t("prio.ready") : (m.notReady ? m.notReady() : t("nokey"));
     small.classList.toggle("warn", !ready);
 
     $(".up", el).onclick = (e) => { e.stopPropagation(); const o = [...list]; [o[i - 1], o[i]] = [o[i], o[i - 1]]; setOrder(kind, o); renderPrio(kind, p.id); };
@@ -485,7 +500,8 @@ addEventListener("resize", moveIndicator);
   });
   renderLearned(await invoke("get_learned"));
   // the hotkey hook and learning start a moment after the window: keep the status list current
-  setInterval(refreshStatus, 3000);
+  setInterval(() => { refreshStatus(); refreshClaude(); }, 3000);
+  refreshClaude();
   listen("voiceo://history", renderHistory);
   listen("voiceo://learned", async () => { renderLearned(await invoke("get_learned")); mascot.react("learned", 1600, true); });
   document.fonts?.ready.then(() => { moveIndicator(); placeSegs(); });

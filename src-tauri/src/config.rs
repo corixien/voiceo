@@ -20,8 +20,6 @@ pub struct Settings {
     pub api_key: String,
     /// Deepgram key (Nova-3 transcription)
     pub deepgram_key: String,
-    /// Anthropic key (Claude cleanup)
-    pub anthropic_key: String,
     /// speech-to-text providers in priority order
     pub stt_order: Vec<Provider>,
     /// cleanup providers in priority order
@@ -85,7 +83,6 @@ impl Default for Settings {
         Self {
             api_key: String::new(),
             deepgram_key: String::new(),
-            anthropic_key: String::new(),
             stt_order: vec![provider("groq", true), provider("deepgram", true)],
             cleanup_order: vec![provider("claude", true), provider("groq", true)],
             claude_model: "claude-haiku-5-5".into(),

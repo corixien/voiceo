@@ -49,14 +49,21 @@
         </div>
       </div>
       <div class="row msg-row" data-msg="deepgram" style="display:none;min-height:0;padding:12px 24px"><span></span></div>
-      <div class="row">
+      <div class="row" data-only="desktop">
+        <div class="l"><b>Claude</b><small data-i18n="claude.login.hint"></small></div>
+        <div class="r">
+          <span class="login-state" id="claude-state"></span>
+          <button class="btn" id="claude-login" data-i18n="claude.login"></button>
+        </div>
+      </div>
+      <div class="row" data-only="android">
         <div class="l"><b>Anthropic</b><small data-i18n="anthropic.hint"></small></div>
         <div class="r">
           <input type="password" data-k="anthropic_key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
           <button class="btn" data-test="anthropic" data-i18n="test"></button>
         </div>
       </div>
-      <div class="row msg-row" data-msg="anthropic" style="display:none;min-height:0;padding:12px 24px"><span></span></div>
+      <div class="row msg-row" data-only="android" data-msg="anthropic" style="display:none;min-height:0;padding:12px 24px"><span></span></div>
     </div>
 
     <div class="card">

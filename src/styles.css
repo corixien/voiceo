@@ -303,7 +303,7 @@ kbd { padding: 3px 9px; font-size: 12px; white-space: nowrap; }
 .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); margin-left: 8px; vertical-align: 1px; }
 
 /* ---------- provider priority lists (speech-to-text and cleanup) ---------- */
-.prio { padding: 6px 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.prio { padding: 4px 24px 18px; display: flex; flex-direction: column; gap: 8px; }
 .prio-item {
   display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 10px;
   background: var(--field); border: 1px solid var(--line); border-radius: 14px;
@@ -339,4 +339,11 @@ kbd { padding: 3px 9px; font-size: 12px; white-space: nowrap; }
 .prio-item.moved { animation: prioPop 0.45s var(--spring); }
 @keyframes prioPop { 0% { transform: scale(0.97); } 100% { transform: scale(1); } }
 
+.list-hint { padding: 0 24px; margin: 0 0 4px; }
+
+/* platform-only rows: the desktop shows the Claude login, the phone the Anthropic key */
+html.android [data-only="desktop"] { display: none !important; }
+html:not(.android) [data-only="android"] { display: none !important; }
+.login-state { color: var(--muted); font-size: 13px; }
+.login-state.on { color: var(--ok); }
 .list-hint { padding: 0 24px; margin: 0 0 4px; }

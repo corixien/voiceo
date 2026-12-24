@@ -1,5 +1,6 @@
 //! Claude cleanup through the Claude Agent SDK. The SDK only exists for Node, so a small worker
 //! (`sidecar/cleanup.mjs`) runs as a child process and talks JSON lines over stdin/stdout.
+//! Authentication is the Claude Code login of this computer (subscription), never an API key.
 //!
 //! Dictations can share one chat to save tokens: the chat id is passed as `resume`, and a new chat
 //! starts after `chat_rotate_after` dictations, after `chat_rotate_words` words, or when the
@@ -7,7 +8,6 @@
 
 use crate::config::Settings;
 use crate::groq;
-use reqwest::blocking::Client;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -40,6 +40,37 @@ struct Chat {
 }
 
 static CHAT: Mutex<Chat> = Mutex::new(Chat { session: None, system: String::new(), dictations: 0, words: 0 });
+
+/// True when the Claude Code login exists on this computer (`claude` login writes ~/.claude/.credentials.json).
+pub fn logged_in() -> bool {
+    std::env::var("USERPROFILE")
+        .map(|h| PathBuf::from(h).join(".claude").join(".credentials.json").is_file())
+        .unwrap_or(false)
+}
+
+/// Opens a console with Claude Code; the user types /login there and finishes the browser sign-in.
+pub fn login() -> Result<(), String> {
+    let script = SCRIPT.get().ok_or("Claude-Worker nicht eingerichtet")?;
+    let cli = script
+        .parent()
+        .ok_or("Sidecar-Pfad ungültig")?
+        .join("node_modules")
+        .join("@anthropic-ai")
+        .join("claude-agent-sdk")
+        .join("cli.js");
+    let mut cmd = Command::new("cmd");
+    cmd.args(["/C", "start", "Claude-Anmeldung", "cmd", "/K", "node"])
+        .arg(&cli);
+    if let Some(bash) = ["C:\\Program Files\\Git\\bin\\bash.exe", "C:\\Program Files (x86)\\Git\\bin\\bash.exe"]
+        .iter()
+        .map(PathBuf::from)
+        .chain(std::env::var("USERPROFILE").ok().map(|h| PathBuf::from(h).join("scoop/apps/git/current/bin/bash.exe")))
+        .find(|p| p.is_file())
+    {
+        cmd.env("CLAUDE_CODE_GIT_BASH_PATH", bash);
+    }
+    cmd.spawn().map(|_| ()).map_err(|e| format!("Anmeldung konnte nicht gestartet werden: {e}"))
+}
 
 /// Sets where `cleanup.mjs` lives (the app's resource folder when installed, else the source tree).
 pub fn set_script(path: PathBuf) {
@@ -105,12 +136,12 @@ fn request(slot: &mut Option<Worker>, mut req: Value) -> Result<Value, String> {
 
 fn friendly(e: &str) -> String {
     let l = e.to_lowercase();
-    if l.contains("401") || l.contains("authentication") || l.contains("invalid api key") || l.contains("x-api-key") {
-        "Anthropic: API-Key ungültig".into()
-    } else if l.contains("429") || l.contains("rate limit") {
-        "Anthropic: Rate-Limit erreicht, später erneut".into()
-    } else if l.contains("exited with code") {
-        "Claude: Anfrage fehlgeschlagen (API-Key und Node.js prüfen)".into()
+    if l.contains("429") || l.contains("rate limit") {
+        "Claude: Limit erreicht, später erneut".into()
+    } else if l.contains("login") || l.contains("not logged in") || l.contains("authenticat") {
+        "Claude: nicht angemeldet (Einstellungen: Bei Claude anmelden)".into()
+    } else if l.contains("exited with code") || l.contains("git-bash") {
+        "Claude: Start fehlgeschlagen (Git for Windows und Anmeldung prüfen)".into()
     } else {
         format!("Claude: {e}")
     }
@@ -118,10 +149,6 @@ fn friendly(e: &str) -> String {
 
 /// Cleans up `text` with Claude. Ok(None) = keep the raw text (empty or runaway answer).
 pub fn cleanup(s: &Settings, system: &str, text: &str) -> Result<Option<String>, String> {
-    let key = s.anthropic_key.trim();
-    if key.is_empty() {
-        return Err("Anthropic: kein API-Key gesetzt".into());
-    }
     let system = format!("{system}{ISOLATION_NOTE}");
     let words = text.split_whitespace().count() as u32;
     let prompt = format!("<transcript>\n{text}\n</transcript>");
@@ -138,7 +165,6 @@ pub fn cleanup(s: &Settings, system: &str, text: &str) -> Result<Option<String>,
 
     let mut req = json!({
         "model": s.claude_model,
-        "apiKey": key,
         "system": system,
         "prompt": prompt,
         "resume": chat.session.clone(),
@@ -161,22 +187,4 @@ pub fn cleanup(s: &Settings, system: &str, text: &str) -> Result<Option<String>,
     chat.words += words;
     let out = reply["text"].as_str().unwrap_or("");
     Ok(groq::sanitize(out, text))
-}
-
-/// Checks the Anthropic key; returns the number of models the key can see.
-pub fn check_key(http: &Client, key: &str) -> Result<usize, String> {
-    let resp = http
-        .get("https://api.anthropic.com/v1/models")
-        .header("x-api-key", key.trim())
-        .header("anthropic-version", "2023-06-01")
-        .send()
-        .map_err(|e| format!("Netzwerk: {e}"))?;
-    if !resp.status().is_success() {
-        return Err(match resp.status().as_u16() {
-            401 | 403 => "Anthropic: API-Key ungültig".into(),
-            s => format!("Anthropic {s}"),
-        });
-    }
-    let v: Value = resp.json().map_err(|e| e.to_string())?;
-    Ok(v["data"].as_array().map(|a| a.len()).unwrap_or(0))
 }

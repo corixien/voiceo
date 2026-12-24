@@ -359,7 +359,7 @@ fn cleanup_chain(
     let mut errs: Vec<String> = vec![];
     for p in s.cleanup_order.iter().filter(|p| p.enabled) {
         let res = match p.id.as_str() {
-            "claude" if !s.anthropic_key.trim().is_empty() => claude::cleanup(s, system, raw),
+            "claude" if claude::logged_in() => claude::cleanup(s, system, raw),
             "groq" if !s.api_key.trim().is_empty() => groq::cleanup(http, s, raw, hints, terms),
             _ => continue,
         };
@@ -600,11 +600,13 @@ fn test_deepgram(state: State<AppState>, key: String) -> Result<String, String> 
 }
 
 #[tauri::command]
-fn test_anthropic(state: State<AppState>, key: String) -> Result<String, String> {
-    let http = state.http.clone();
-    let key = key.trim().to_string();
-    let n = off_runtime(move || claude::check_key(&http, &key))?;
-    Ok(n.to_string())
+fn claude_status() -> bool {
+    claude::logged_in()
+}
+
+#[tauri::command]
+fn claude_login() -> Result<(), String> {
+    claude::login()
 }
 
 #[tauri::command]
@@ -631,7 +633,7 @@ fn system_status(state: State<AppState>) -> serde_json::Value {
         "learn": state.watcher.lock().unwrap().is_some(),
         "api_key": !state.settings.lock().unwrap().api_key.trim().is_empty(),
         "deepgram_key": !state.settings.lock().unwrap().deepgram_key.trim().is_empty(),
-        "anthropic_key": !state.settings.lock().unwrap().anthropic_key.trim().is_empty(),
+        "claude": claude::logged_in(),
     })
 }
 
@@ -768,7 +770,8 @@ fn main() {
             key_labels,
             test_api,
             test_deepgram,
-            test_anthropic,
+            claude_status,
+            claude_login,
             get_history,
             clear_history,
             system_status,
