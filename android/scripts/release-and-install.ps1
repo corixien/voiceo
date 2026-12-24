@@ -73,8 +73,10 @@ Start-Sleep -Seconds 15
 $runs = (Invoke-Net { gh run list -R $Repo --workflow android-release.yml --limit 20 --json databaseId,headBranch }) | ConvertFrom-Json
 $runId = ($runs | Where-Object { $_.headBranch -eq $Tag } | Select-Object -First 1).databaseId
 if (-not $runId) { throw "Kein Build-Lauf fuer $Tag gefunden." }
-gh run watch $runId -R $Repo --exit-status
-if ($LASTEXITCODE -ne 0) { throw "Build fehlgeschlagen: gh run view $runId -R $Repo --log-failed" }
+$run = (Invoke-Net { gh run view $runId -R $Repo --json status,conclusion }) | ConvertFrom-Json
+if ($run.status -ne "completed") { gh run watch $runId -R $Repo --exit-status | Out-Null }
+$conclusion = (Invoke-Net { gh run view $runId -R $Repo --json conclusion -q .conclusion }).Trim()
+if ($conclusion -ne "success") { throw "Build nicht erfolgreich ($conclusion): gh run view $runId -R $Repo --log-failed" }
 
 Step "APK herunterladen"
 $dir = Join-Path $env:TEMP "voiceo-release-$Version"
