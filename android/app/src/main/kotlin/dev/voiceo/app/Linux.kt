@@ -1,6 +1,7 @@
 package dev.voiceo.app
 
 import android.content.Context
+import android.util.Log
 import android.system.Os
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -45,6 +46,7 @@ object Linux {
         try {
             if (!unpacked(ctx)) unpack(ctx)
             busyText = "Node.js wird installiert …"
+            Log.i("Voiceo", "Linux: unpacked, installing Node.js")
             val apk = run(ctx, "apk update >/dev/null 2>&1; apk add --no-cache nodejs npm 2>&1", 900)
             if (apk.first != 0) throw IOException("apk: ${apk.second.takeLast(400)}")
             busyText = "Claude Code wird installiert …"
@@ -52,6 +54,7 @@ object Linux {
             if (npm.first != 0) throw IOException("npm: ${npm.second.takeLast(400)}")
             File(root(ctx), CLAUDE_MARK).apply { parentFile?.mkdirs(); writeText(npm.second.trim()) }
         } catch (e: Exception) {
+            Log.e("Voiceo", "Linux install failed", e)
             lastError = e.message ?: e.javaClass.simpleName
             throw e
         } finally {

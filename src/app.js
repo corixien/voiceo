@@ -337,7 +337,7 @@ const ANDROID = document.documentElement.classList.contains("android") || !!wind
 let claudeSignedIn = false;
 let linuxSt = {};
 async function refreshLinux() {
-  try { linuxSt = JSON.parse(await invoke("linux_status")); } catch (_) { linuxSt = {}; }
+  try { linuxSt = (await invoke("linux_status")) || {}; } catch (_) { linuxSt = {}; }   // the bridge hands back an object
   const el = $("#linux-state");
   if (el) {
     el.textContent = linuxSt.busy ? linuxSt.busy : linuxSt.claude ? t("linux.ready") : linuxSt.error ? linuxSt.error : t("linux.missing");
