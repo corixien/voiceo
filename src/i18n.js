@@ -7,7 +7,7 @@ window.I18N = {
 
     "general.sub": "Hotkey, Mikrofon, Groq.",
     "groq": "Groq", "apikey": "API-Key", "apikey.hint": "Bleibt lokal.", "test": "Testen", "testing": "Teste…",
-    "apikeys": "API-Keys", "deepgram.hint": "Nova-3 für Transkription.", "anthropic.hint": "Claude für die Nachbearbeitung.",
+    "apikeys": "API-Keys", "deepgram.hint": "Nova-3 für Transkription.", "anthropic.hint": "Optional. Nur nötig, wenn Claude im Assistenten nicht angemeldet ist.", "claude.phone.hint": "Nutzt dein Claude-Abo über Claude Code im Assistenten. Kein API-Key nötig.", "assistant.open": "Assistent öffnen",
     "stt.list": "Transkription · Reihenfolge", "stt.list.hint": "Oben wird zuerst versucht. Fällt ein Anbieter aus, kommt der nächste dran. Ziehen oder Pfeile nutzen.",
     "cleanup.list": "Nachbearbeitung · Reihenfolge", "cleanup.list.hint": "Claude über dein Abo ist der Standard, Groq springt bei Ausfall ein. Nicht angemeldete oder nicht eingerichtete Anbieter werden übersprungen.",
     "up": "nach oben", "down": "nach unten", "nokey": "kein API-Key", "prio.ready": "bereit",
@@ -68,7 +68,7 @@ window.I18N = {
 
     "general.sub": "Hotkey, microphone, Groq.",
     "groq": "Groq", "apikey": "API key", "apikey.hint": "Stays local.", "test": "Test", "testing": "Testing…",
-    "apikeys": "API keys", "deepgram.hint": "Nova-3 for transcription.", "anthropic.hint": "Claude for cleanup.",
+    "apikeys": "API keys", "deepgram.hint": "Nova-3 for transcription.", "anthropic.hint": "Optional. Only needed when Claude is not signed in in the assistant.", "claude.phone.hint": "Uses your Claude subscription through Claude Code in the assistant. No API key needed.", "assistant.open": "Open assistant",
     "stt.list": "Transcription · order", "stt.list.hint": "The top entry is tried first. If a provider fails, the next one is used. Drag or use the arrows.",
     "cleanup.list": "Cleanup · order", "cleanup.list.hint": "Claude through your subscription is the default, Groq takes over on failure. Providers that are not signed in or not set up are skipped.",
     "up": "move up", "down": "move down", "nokey": "no API key", "prio.ready": "ready",

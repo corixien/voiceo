@@ -332,16 +332,22 @@ const KEY_TESTS = {
   anthropic: { cmd: "test_anthropic", field: "anthropic_key" },   // phone only (desktop uses the Claude login)
 };
 const ANDROID = document.documentElement.classList.contains("android") || !!window.platformChecks;
-// Desktop: Claude is ready when the Claude Code login exists. Phone: the Anthropic key.
+// Desktop: Claude is ready when the Claude Code login exists. Phone: the assistant's Claude login, or an API key.
 let claudeSignedIn = false;
 async function refreshClaude() {
   const before = claudeSignedIn;
-  if (ANDROID) claudeSignedIn = !!(S.anthropic_key || "").trim();
-  else { try { claudeSignedIn = await invoke("claude_status"); } catch (_) { claudeSignedIn = false; } }
+  if (ANDROID) {
+    let plan = false;
+    try { plan = !!(await invoke("system_status")).claude_login; } catch (_) {}
+    const phone = $("#claude-phone-state");
+    if (phone) { phone.textContent = t(plan ? "claude.on" : "claude.off"); phone.classList.toggle("on", plan); }
+    claudeSignedIn = plan || !!(S.anthropic_key || "").trim();
+  } else { try { claudeSignedIn = await invoke("claude_status"); } catch (_) { claudeSignedIn = false; } }
   const el = $("#claude-state");
   if (el) { el.textContent = t(claudeSignedIn ? "claude.on" : "claude.off"); el.classList.toggle("on", claudeSignedIn); }
   if (claudeSignedIn !== before) renderPrios();   // only on change: a re-render would cancel a drag in progress
 }
+$("#claude-assistant")?.addEventListener("click", () => invoke("open_assistant").catch((e) => toast(String(e))));
 $("#claude-login")?.addEventListener("click", async () => {
   try { await invoke("claude_login"); toast(t("claude.console")); }
   catch (e) { toast(String(e)); }
@@ -369,7 +375,7 @@ const PROVIDERS = {
   cleanup: {
     key: "cleanup_order", box: "#cleanup-list",
     meta: {
-      claude: { name: () => `Claude · ${S.claude_model || "claude-haiku-5-5"}`, ready: () => claudeSignedIn, notReady: () => t(ANDROID ? "nokey" : "nologin") },
+      claude: { name: () => `Claude · ${S.claude_model || "claude-haiku-5-5"}`, ready: () => claudeSignedIn, notReady: () => t("nologin") },
       groq: { name: () => `Groq · ${S.llm_model || "qwen/qwen3.8-27b"}`, ready: () => !!(S.api_key || "").trim() },
     },
   },
