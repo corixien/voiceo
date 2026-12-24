@@ -46,7 +46,8 @@ class Deepgram {
     /** Nova-3 transcription. Dictionary and learned words go in as keyterms; a 400 retries once without them. */
     fun transcribe(key: String, s: JSONObject, wav: ByteArray, terms: List<String>): String {
         if (key.isBlank()) throw Groq.ApiError(0, "Deepgram: kein API-Key gesetzt")
-        val lang = s.optString("language").let { if (it.isEmpty() || it == "auto") "multi" else it }
+        // Nova-3 monolingual: "multi" produced random languages on short German speech. Auto = German.
+        val lang = s.optString("language").let { if (it.isEmpty() || it == "auto") "de" else it }
         val keyterms = terms.map { it.trim() }.filter { it.isNotEmpty() && it.length <= 60 }.take(maxKeyterms)
         fun query(withTerms: Boolean): String {
             val parts = mutableListOf(

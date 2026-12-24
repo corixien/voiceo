@@ -2,7 +2,7 @@
 //! (`sidecar/cleanup.mjs`) runs as a child process and talks JSON lines over stdin/stdout.
 //! Authentication is the Claude Code login of this computer (subscription), never an API key.
 //!
-//! Dictations can share one chat to save tokens: the chat id is passed as `resume`, and a new chat
+//! Dictations share one chat (kept open by the worker) to save tokens. A new chat
 //! starts after `chat_rotate_after` dictations, after `chat_rotate_words` words, or when the
 //! cleanup prompt changed. The system prompt tells the model that each dictation stands alone.
 
@@ -15,7 +15,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{mpsc, Mutex, OnceLock};
 use std::time::Duration;
 
-const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
+const REPLY_TIMEOUT: Duration = Duration::from_secs(60);
 const ISOLATION_NOTE: &str = "\n\nEach user message is a separate dictation. Do not use, repeat or refer to \
 earlier dictations; treat every <transcript> on its own. Only the newest transcript is edited.";
 
@@ -32,14 +32,13 @@ static WORKER: Mutex<Option<Worker>> = Mutex::new(None);
 
 #[derive(Default)]
 struct Chat {
-    session: Option<String>,
     /// the system prompt the chat was started with; a changed prompt starts a new chat
     system: String,
     dictations: u32,
     words: u32,
 }
 
-static CHAT: Mutex<Chat> = Mutex::new(Chat { session: None, system: String::new(), dictations: 0, words: 0 });
+static CHAT: Mutex<Chat> = Mutex::new(Chat { system: String::new(), dictations: 0, words: 0 });
 
 /// True when the Claude Code login exists on this computer (`claude` login writes ~/.claude/.credentials.json).
 pub fn logged_in() -> bool {
@@ -155,34 +154,30 @@ pub fn cleanup(s: &Settings, system: &str, text: &str) -> Result<Option<String>,
 
     let mut chat = CHAT.lock().unwrap();
     let mut worker = WORKER.lock().unwrap();
-    let rotate = chat.session.is_none()
+    // a new chat starts after N dictations, after the word budget, or when the prompt changed.
+    // The worker keeps the open session itself; `newChat` tells it to close the old one.
+    let new_chat = chat.dictations == 0
         || chat.system != system
         || chat.dictations >= s.chat_rotate_after
         || chat.words + words > s.chat_rotate_words;
-    if rotate {
+    if new_chat {
         *chat = Chat { system: system.clone(), ..Chat::default() };
     }
 
-    let mut req = json!({
+    let req = json!({
         "model": s.claude_model,
         "system": system,
         "prompt": prompt,
-        "resume": chat.session.clone(),
+        "newChat": new_chat,
     });
-    let mut reply = request(&mut worker, req.clone())?;
-    // the stored chat may be gone (e.g. deleted by the SDK): start a fresh one once
-    if reply["ok"].as_bool() != Some(true) && req["resume"].is_string() {
-        eprintln!("claude: resume failed, starting a new chat");
-        *chat = Chat { system: system.clone(), ..Chat::default() };
-        req["resume"] = Value::Null;
-        reply = request(&mut worker, req)?;
-    }
+    let reply = request(&mut worker, req)?;
     if reply["ok"].as_bool() != Some(true) {
+        // the worker has dropped its session: the next dictation starts a new chat
+        chat.dictations = 0;
         let err = reply["error"].as_str().unwrap_or("unbekannter Fehler");
         return Err(friendly(err));
     }
 
-    chat.session = reply["session"].as_str().map(String::from).or(chat.session.clone());
     chat.dictations += 1;
     chat.words += words;
     let out = reply["text"].as_str().unwrap_or("");

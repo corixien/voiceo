@@ -27,7 +27,9 @@ pub fn transcribe(http: &Client, s: &Settings, wav: Vec<u8>, terms: &[String]) -
     if key.is_empty() {
         return Err("Deepgram: kein API-Key gesetzt".into());
     }
-    let lang = if s.language.is_empty() || s.language == "auto" { "multi".to_string() } else { s.language.clone() };
+    // Nova-3 is used monolingual: "multi" let short or quiet German turn into random languages
+    // (Arabic, etc.). Auto = German, the main dictation language; English words come through keyterms.
+    let lang = if s.language.is_empty() || s.language == "auto" { "de".to_string() } else { s.language.clone() };
     let keyterms: Vec<&str> = terms
         .iter()
         .map(|t| t.trim())

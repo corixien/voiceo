@@ -1,17 +1,17 @@
 // Voiceo cleanup worker. Runs as a child process of the Rust app.
 //
 // Protocol: one JSON request per stdin line, one JSON reply per stdout line.
-//   request: { id, model, system, prompt, resume? }
-//   reply:   { id, ok, text?, session?, error? }
+//   request: { id, model, system, prompt, newChat }
+//   reply:   { id, ok, text?, error? }
+//
+// The worker keeps ONE Claude Code session open (streaming input). Each dictation is one more user
+// message in that session, so the CLI process is not started again per dictation (starting it cost
+// 20 to 25 s per request). `newChat: true` closes the session and opens a fresh one; a changed system
+// prompt or model does the same.
 //
 // Authentication is the Claude Code login on this computer (~/.claude), never an API key:
 // ANTHROPIC_API_KEY is removed from the environment so the SDK uses the subscription login.
 // On Windows Claude Code needs Git for Windows' bash; its path is found here if not set.
-//
-// Every request is a plain text-only Claude call: no tools, no skills, no CLAUDE.md or settings
-// files (settingSources: []), a single turn. `resume` continues an earlier dictation chat so the
-// model keeps the prompt and style without re-sending the history; the Rust side decides when
-// to start a fresh chat.
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import readline from "node:readline";
 import { existsSync } from "node:fs";
@@ -37,32 +37,82 @@ export function sdkEnv(env) {
 
 const out = (obj) => process.stdout.write(JSON.stringify(obj) + "\n");
 
-async function run(req) {
-  let text = "";
-  let session = null;
-  let error = null;
-  for await (const msg of query({
-    prompt: req.prompt,
-    options: {
-      model: req.model,
-      systemPrompt: req.system,
-      tools: [],
-      allowedTools: [],
-      settingSources: [],
-      maxTurns: 1,
-      persistSession: true,
-      resume: req.resume || undefined,
-      env: sdkEnv(process.env),
-    },
-  })) {
-    if (msg.session_id) session = msg.session_id;
-    if (msg.type === "result") {
-      if (msg.subtype === "success") text = (msg.result || "").trim();
-      else error = (msg.errors && msg.errors.join("; ")) || msg.subtype || "unbekannter Fehler";
+/** An open Claude Code session: dictations go in through `queue`, answers come out of `iter`. */
+class Session {
+  constructor(model, system) {
+    this.model = model;
+    this.system = system;
+    this.queue = [];
+    this.wake = null;
+    this.closed = false;
+    const self = this;
+    const input = (async function* () {
+      while (!self.closed) {
+        if (self.queue.length) {
+          yield self.queue.shift();
+        } else {
+          await new Promise((resolve) => (self.wake = resolve));
+          self.wake = null;
+        }
+      }
+    })();
+    this.iter = query({
+      prompt: input,
+      options: {
+        model,
+        systemPrompt: system,
+        tools: [],
+        allowedTools: [],
+        settingSources: [],
+        persistSession: false,
+        env: sdkEnv(processEnv),
+      },
+    })[Symbol.asyncIterator]();
+  }
+
+  /** Sends one dictation and returns the model's answer (its `result` message). */
+  async ask(prompt) {
+    this.queue.push({
+      type: "user",
+      message: { role: "user", content: prompt },
+      parent_tool_use_id: null,
+      session_id: "",
+    });
+    if (this.wake) this.wake();
+    for (;;) {
+      const { value: msg, done } = await this.iter.next();
+      if (done) throw new Error("Claude-Sitzung beendet");
+      if (msg.type === "result") {
+        if (msg.subtype === "success") return (msg.result || "").trim();
+        throw new Error((msg.errors && msg.errors.join("; ")) || msg.subtype || "unbekannter Fehler");
+      }
     }
   }
-  if (error) return { ok: false, error, session };
-  return { ok: text !== "", text, session };
+
+  close() {
+    this.closed = true;
+    if (this.wake) this.wake();
+    try { this.iter.return?.(); } catch (_) {}
+  }
+}
+
+let session = null;
+
+async function handle(req) {
+  const fresh = req.newChat || !session || session.model !== req.model || session.system !== req.system;
+  if (fresh) {
+    if (session) session.close();
+    session = new Session(req.model, req.system);
+  }
+  try {
+    const text = await session.ask(req.prompt);
+    return text === "" ? { ok: false, error: "leere Antwort" } : { ok: true, text };
+  } catch (e) {
+    // the session is unusable after an error: the next request starts a new one
+    session.close();
+    session = null;
+    return { ok: false, error: String((e && e.message) || e) };
+  }
 }
 
 const rl = readline.createInterface({ input: process.stdin });
@@ -77,11 +127,11 @@ rl.on("line", (line) => {
       return;
     }
     try {
-      out({ id: req.id, ...(await run(req)) });
+      out({ id: req.id, ...(await handle(req)) });
     } catch (e) {
-      out({ id: req.id, ok: false, error: String(e && e.message ? e.message : e) });
+      out({ id: req.id, ok: false, error: String((e && e.message) || e) });
     }
   });
 });
-// stdin closed (app exited or sidecar restarted): finish queued requests, then leave
-rl.on("close", () => chain.then(() => process.exit(0)));
+// stdin closed (app exited or worker restarted): finish queued requests, then leave
+rl.on("close", () => chain.then(() => { session?.close(); process.exit(0); }));
