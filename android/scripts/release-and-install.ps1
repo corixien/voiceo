@@ -1,0 +1,102 @@
+# Baut eine Android-Release-APK ueber GitHub, prueft den Signierschluessel und installiert sie auf dem Handy.
+#
+# Nutzung (eine PowerShell im Repo-Ordner):
+#   powershell -ExecutionPolicy Bypass -File android\scripts\release-and-install.ps1 -Version 0.4.4
+#
+# Das Skript erstellt KEINE Schluessel und aendert KEINE GitHub-Secrets. Es bricht ab, wenn die APK
+# mit einem anderen Schluessel signiert ist als dem auf dem Handy installierten ($ExpectedFingerprint).
+# Eine Deinstallation (und damit Datenverlust) passiert nur mit -AllowUninstall.
+param(
+    [Parameter(Mandatory = $true)][string]$Version,
+    [string]$Serial = "R5CW60TH73W",
+    [switch]$SkipPhone,
+    [switch]$AllowUninstall
+)
+$ErrorActionPreference = "Stop"
+
+# Zertifikat, mit dem die App auf dem Handy installiert ist (SHA-256, nur Hex, ohne Doppelpunkte).
+$ExpectedFingerprint = "42C943CA1F56E9B5CE09FAD22185FC7B4259586FDB4B700595CB4E82C2CD7098"
+$Repo = "corixien/voiceo"
+$Package = "dev.voiceo.app"
+$Tag = "android-v$Version"
+$Keytool = "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot\bin\keytool.exe"
+$Adb = "adb"
+
+function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
+
+Step "Vorab-Pruefungen"
+foreach ($tool in "git", "gh") {
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool fehlt im PATH." }
+}
+gh auth status *> $null
+if ($LASTEXITCODE -ne 0) { throw "Nicht bei GitHub angemeldet: zuerst 'gh auth login'." }
+
+$secretNames = (gh secret list -R $Repo --json name -q '.[].name') -split "`n"
+foreach ($need in "VOICEO_KEYSTORE_B64", "VOICEO_KEYSTORE_PASSWORD", "VOICEO_KEY_ALIAS", "VOICEO_KEY_PASSWORD") {
+    if ($secretNames -notcontains $need) { throw "Secret $need fehlt im Repo $Repo." }
+}
+
+git fetch -q origin
+if ($LASTEXITCODE -ne 0) { throw "git fetch ist fehlgeschlagen (Netz?)." }
+$remoteTag = git ls-remote --tags origin "refs/tags/$Tag"
+if ($remoteTag) { throw "Tag $Tag existiert schon. Andere Version waehlen (-Version)." }
+if ((git status --porcelain).Count -gt 0) { throw "Arbeitskopie nicht sauber. Erst committen oder aufraeumen." }
+$head = git rev-parse HEAD
+$remote = git rev-parse origin/main
+if ($head -ne $remote) { throw "Lokales main ist nicht auf origin/main. Erst 'git merge --ff-only origin/main'." }
+
+Step "Tag $Tag auf origin/main setzen und pushen (startet den Release-Build)"
+git tag $Tag origin/main
+git push -q origin $Tag
+if ($LASTEXITCODE -ne 0) { throw "Tag konnte nicht gepusht werden." }
+
+Step "Build abwarten"
+Start-Sleep -Seconds 15
+$runId = gh run list -R $Repo --workflow android-release.yml --limit 5 --json databaseId,headBranch -q ".[] | select(.headBranch==`"$Tag`") | .databaseId" | Select-Object -First 1
+if (-not $runId) { throw "Kein Build-Lauf fuer $Tag gefunden." }
+gh run watch $runId -R $Repo --exit-status
+if ($LASTEXITCODE -ne 0) { throw "Build fehlgeschlagen: gh run view $runId -R $Repo --log-failed" }
+
+Step "APK herunterladen"
+$dir = Join-Path $env:TEMP "voiceo-release-$Version"
+New-Item -ItemType Directory -Force $dir | Out-Null
+gh release download $Tag -R $Repo --pattern "*.apk" --dir $dir --clobber
+$apk = (Get-ChildItem $dir -Filter *.apk | Select-Object -First 1).FullName
+if (-not $apk) { throw "Keine APK im Release $Tag." }
+
+Step "Signierschluessel pruefen"
+$certText = & $Keytool -printcert -jarfile $apk 2>&1 | Out-String
+$m = [regex]::Match($certText, "SHA256:\s*([0-9A-F:]+)")
+if (-not $m.Success) { throw "Zertifikat der APK nicht lesbar:`n$certText" }
+$got = $m.Groups[1].Value -replace ":", ""
+Write-Host "APK-Zertifikat: $got"
+if ($got -ne $ExpectedFingerprint) {
+    throw "Falscher Schluessel: APK ist mit $got signiert, das Handy hat $ExpectedFingerprint. Nicht installiert. Die GitHub-Secrets passen nicht zum Handy-Schluessel."
+}
+Write-Host "Schluessel stimmt mit dem Handy ueberein."
+Write-Host "APK: $apk"
+
+if ($SkipPhone) { Write-Host "`n-SkipPhone: nicht auf dem Handy installiert."; return }
+
+Step "Auf dem Handy installieren ($Serial)"
+$devices = & $Adb devices 2>$null
+if ($devices -notmatch "$Serial\s+device") { throw "Handy $Serial nicht verbunden (adb devices)." }
+$out = & $Adb -s $Serial install -r $apk 2>&1 | Out-String
+if ($out -match "Success") {
+    Write-Host "Installiert."
+} elseif ($out -match "UPDATE_INCOMPATIBLE" -or $out -match "VERSION_DOWNGRADE") {
+    if (-not $AllowUninstall) {
+        throw "Update nicht moeglich: $($out.Trim()). Mit -AllowUninstall deinstallieren (Daten der App gehen verloren)."
+    }
+    Write-Host "Deinstalliere $Package (Daten gehen verloren) ..." -ForegroundColor Yellow
+    & $Adb -s $Serial uninstall $Package | Out-Null
+    $out = & $Adb -s $Serial install $apk 2>&1 | Out-String
+    if ($out -notmatch "Success") { throw "Installation nach Deinstallation fehlgeschlagen: $out" }
+    Write-Host "Installiert (nach Deinstallation)."
+} else {
+    throw "Installation fehlgeschlagen: $($out.Trim())"
+}
+
+$ver = & $Adb -s $Serial shell dumpsys package $Package 2>$null | Select-String "versionName" | Select-Object -First 1
+Write-Host "Auf dem Handy: $($ver.ToString().Trim())"
+Write-Host "`nFertig."
