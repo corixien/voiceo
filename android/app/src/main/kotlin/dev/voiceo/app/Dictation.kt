@@ -11,6 +11,16 @@ import androidx.core.content.ContextCompat
 
 /** Process-wide dictation state. UI pieces (overlay, tile, settings) subscribe via [listeners]. */
 object Dictation {
+    /** For other apps (see docs/integration.md): state changes and live audio, as broadcasts. */
+    const val EVENT_STATE = "dev.voiceo.event.STATE"   // extras: state (String), message (String, optional)
+    const val EVENT_AUDIO = "dev.voiceo.event.AUDIO"   // extras: rms (Float), bands (FloatArray, 16 values)
+    const val EXTRA_TEXT = "text"
+    const val EXTRA_ERROR = "error"
+
+    @Volatile private var appCtx: Context? = null
+    /** Called once by the app's components, so the broadcasts can be sent from anywhere. */
+    fun init(ctx: Context) { appCtx = ctx.applicationContext }
+
     interface Listener {
         fun onState(state: String, message: String?) {}
         fun onAudio(rms: Float, bands: FloatArray) {}
@@ -28,9 +38,13 @@ object Dictation {
     fun emit(state: String, message: String? = null) {
         if (state == "listening" || state == "thinking" || state == "idle") this.state = state
         main.post { listeners.forEach { it.onState(state, message) } }
+        appCtx?.sendBroadcast(Intent(EVENT_STATE).putExtra("state", state).putExtra("message", message ?: ""))
     }
 
-    fun emitAudio(rms: Float, bands: FloatArray) { main.post { listeners.forEach { it.onAudio(rms, bands) } } }
+    fun emitAudio(rms: Float, bands: FloatArray) {
+        main.post { listeners.forEach { it.onAudio(rms, bands) } }
+        appCtx?.sendBroadcast(Intent(EVENT_AUDIO).putExtra("rms", rms).putExtra("bands", bands))
+    }
 
     fun hasMic(ctx: Context) = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 

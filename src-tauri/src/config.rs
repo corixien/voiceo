@@ -30,6 +30,9 @@ pub struct Settings {
     pub chat_rotate_after: u32,
     /// start a new Claude chat once the dictated words in it exceed this count
     pub chat_rotate_words: u32,
+    /// local interface for other programs (127.0.0.1, see docs/integration.md); restart after a change
+    pub api_enabled: bool,
+    pub api_port: u16,
     /// Windows virtual-key codes that make up the hotkey
     pub hotkey: Vec<u16>,
     /// "hold" (push-to-talk) or "toggle"
@@ -88,6 +91,8 @@ impl Default for Settings {
             claude_model: "claude-haiku-5-5".into(),
             chat_rotate_after: 20,
             chat_rotate_words: 1500,
+            api_enabled: true,
+            api_port: 17431,
             hotkey: vec![0xA3], // VK_RCONTROL (right Ctrl)
             hotkey_mode: "hold".into(),
             learn_hotkey: vec![],

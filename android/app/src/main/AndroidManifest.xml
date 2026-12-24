@@ -46,6 +46,25 @@
             </intent-filter>
         </activity>
 
+        <!-- Interface for other apps (docs/integration.md): dictate and get the text back, or stop -->
+        <activity
+            android:name=".DictateActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Voiceo.Trigger"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleInstance">
+            <intent-filter>
+                <action android:name="dev.voiceo.action.DICTATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="dev.voiceo.action.STOP" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".DictationService"
             android:exported="false"

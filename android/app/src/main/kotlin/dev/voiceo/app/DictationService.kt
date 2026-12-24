@@ -34,6 +34,7 @@ class DictationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Dictation.init(this)
         store = Store(this)
         groq = Groq(this) { msg -> Dictation.emit("thinking", msg) }
         val nm = getSystemService(NotificationManager::class.java)

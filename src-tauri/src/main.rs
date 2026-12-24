@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod api;
 mod audio;
 mod claude;
 mod config;
@@ -217,6 +218,7 @@ fn start_recording(app: &AppHandle) {
     let s = st.settings.lock().unwrap().clone();
     if s.api_key.trim().is_empty() {
         emit_state(app, "error", Some("Kein Groq API-Key gesetzt"));
+        api::finish(Err("Kein Groq API-Key gesetzt".into()));
         if s.overlay {
             show_overlay(app);
             hide_overlay_later(app, 2600);
@@ -236,6 +238,7 @@ fn start_recording(app: &AppHandle) {
         }
         Err(e) => {
             emit_state(app, "error", Some(&e));
+            api::finish(Err(e.clone()));
             if s.overlay {
                 show_overlay(app);
                 hide_overlay_later(app, 2600);
@@ -250,6 +253,7 @@ fn stop_recording(app: &AppHandle) {
     let too_short = rec.started.elapsed().as_millis() < MIN_RECORDING_MS;
     let result = rec.stop();
     if too_short {
+        api::finish(Err("Aufnahme zu kurz".into()));
         emit_state(app, "idle", None);
         hide_overlay_later(app, 0);
         return;
@@ -258,6 +262,7 @@ fn stop_recording(app: &AppHandle) {
         Ok(r) => r,
         Err(e) => {
             emit_state(app, "error", Some(&e));
+            api::finish(Err(e.clone()));
             hide_overlay_later(app, 2600);
             return;
         }
@@ -279,6 +284,7 @@ fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
         let st = app.state::<AppState>();
         match res {
             Ok(Some((raw, text, warn))) => {
+                let raw_for_api = raw.clone();
                 let (mode, limit) = {
                     let s = st.settings.lock().unwrap();
                     (s.mode.clone(), s.history_limit)
@@ -297,6 +303,7 @@ fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
                     config::save_history(&st.history_path(), &h);
                 }
                 let _ = app.emit("voiceo://history", ());
+                api::finish(Ok((raw_for_api, text.clone())));
                 st.busy.store(false, Ordering::SeqCst);
                 match warn {
                     Some(w) => emit_state(&app, "error", Some(&w)),
@@ -305,6 +312,7 @@ fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
                 hide_overlay_later(&app, 1100);
             }
             Ok(None) => {
+                api::finish(Err("Keine Sprache erkannt".into()));
                 st.busy.store(false, Ordering::SeqCst);
                 emit_state(&app, "idle", None);
                 hide_overlay_later(&app, 0);
@@ -318,6 +326,7 @@ fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
                 } else {
                     e
                 };
+                api::finish(Err(msg.clone()));
                 emit_state(&app, "error", Some(&msg));
                 hide_overlay_later(&app, 4500);
             }
@@ -679,6 +688,13 @@ fn main() {
             }
 
             let handle = app.handle().clone();
+            {
+                let st = app.state::<AppState>();
+                let s = st.settings.lock().unwrap();
+                if s.api_enabled {
+                    api::start(handle.clone(), s.api_port);
+                }
+            }
             apply_autostart(&handle, autostart);
             init_input(&handle);
             audio::warm_up();
