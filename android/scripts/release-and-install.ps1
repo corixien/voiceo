@@ -24,6 +24,17 @@ $Adb = "adb"
 
 function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 
+# Netzbefehle (GitHub) koennen kurz ausfallen (DNS): bis zu 5 Versuche.
+function Invoke-Net([scriptblock]$cmd) {
+    for ($i = 1; $i -le 5; $i++) {
+        $result = & $cmd 2>&1
+        if ($LASTEXITCODE -eq 0) { return $result }
+        Write-Host "Netz-Versuch $i fehlgeschlagen, neuer Versuch in 5 s ..." -ForegroundColor Yellow
+        Start-Sleep -Seconds 5
+    }
+    throw "Netzwerk-Befehl dauerhaft fehlgeschlagen: $result"
+}
+
 Step "Vorab-Pruefungen"
 foreach ($tool in "git", "gh") {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool fehlt im PATH." }
@@ -36,9 +47,8 @@ foreach ($need in "VOICEO_KEYSTORE_B64", "VOICEO_KEYSTORE_PASSWORD", "VOICEO_KEY
     if ($secretNames -notcontains $need) { throw "Secret $need fehlt im Repo $Repo." }
 }
 
-git fetch -q origin
-if ($LASTEXITCODE -ne 0) { throw "git fetch ist fehlgeschlagen (Netz?)." }
-$remoteTag = git ls-remote --tags origin "refs/tags/$Tag"
+Invoke-Net { git fetch -q origin } | Out-Null
+$remoteTag = Invoke-Net { git ls-remote --tags origin "refs/tags/$Tag" }
 if ($remoteTag) { throw "Tag $Tag existiert schon. Andere Version waehlen (-Version)." }
 if ((git status --porcelain).Count -gt 0) { throw "Arbeitskopie nicht sauber. Erst committen oder aufraeumen." }
 $head = git rev-parse HEAD
@@ -47,8 +57,7 @@ if ($head -ne $remote) { throw "Lokales main ist nicht auf origin/main. Erst 'gi
 
 Step "Tag $Tag auf origin/main setzen und pushen (startet den Release-Build)"
 git tag $Tag origin/main
-git push -q origin $Tag
-if ($LASTEXITCODE -ne 0) { throw "Tag konnte nicht gepusht werden." }
+Invoke-Net { git push -q origin $Tag } | Out-Null
 
 Step "Build abwarten"
 Start-Sleep -Seconds 15
@@ -60,7 +69,7 @@ if ($LASTEXITCODE -ne 0) { throw "Build fehlgeschlagen: gh run view $runId -R $R
 Step "APK herunterladen"
 $dir = Join-Path $env:TEMP "voiceo-release-$Version"
 New-Item -ItemType Directory -Force $dir | Out-Null
-gh release download $Tag -R $Repo --pattern "*.apk" --dir $dir --clobber
+Invoke-Net { gh release download $Tag -R $Repo --pattern "*.apk" --dir $dir --clobber } | Out-Null
 $apk = (Get-ChildItem $dir -Filter *.apk | Select-Object -First 1).FullName
 if (-not $apk) { throw "Keine APK im Release $Tag." }
 
