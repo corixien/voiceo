@@ -10,12 +10,12 @@ param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Serial = "R5CW60TH73W",
     [switch]$SkipPhone,
-    [switch]$AllowUninstall
+    [switch]$AllowUninstall,
+    # Schluessel, mit dem die App auf dem Handy signiert ist (SHA-256, nur Hex).
+    [string]$ExpectedFingerprint = "ECC3BB84132BC160FF9A9F08D1BCACD4F734113D6DCF8193C73D4E828CDD77F0"
 )
 $ErrorActionPreference = "Stop"
 
-# Zertifikat, mit dem die App auf dem Handy installiert ist (SHA-256, nur Hex, ohne Doppelpunkte).
-$ExpectedFingerprint = "42C943CA1F56E9B5CE09FAD22185FC7B4259586FDB4B700595CB4E82C2CD7098"
 $Repo = "corixien/voiceo"
 $Package = "dev.voiceo.app"
 $Tag = "android-v$Version"
