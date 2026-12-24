@@ -57,20 +57,20 @@
         </div>
       </div>
       <div class="row" data-only="android">
-        <div class="l"><b>Claude</b><small data-i18n="claude.phone.hint"></small></div>
+        <div class="l"><b data-i18n="linux.title"></b><small data-i18n="linux.hint"></small></div>
         <div class="r">
-          <span class="login-state" id="claude-phone-state"></span>
-          <button class="btn" id="claude-assistant" data-i18n="assistant.open"></button>
+          <span class="login-state" id="linux-state"></span>
+          <button class="btn" id="linux-install" data-i18n="linux.install"></button>
         </div>
       </div>
       <div class="row" data-only="android">
-        <div class="l"><b>Anthropic</b><small data-i18n="anthropic.hint"></small></div>
+        <div class="l"><b data-i18n="claude.token"></b><small data-i18n="claude.token.hint"></small></div>
         <div class="r">
-          <input type="password" data-k="anthropic_key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-          <button class="btn" data-test="anthropic" data-i18n="test"></button>
+          <input type="password" data-k="claude_token" placeholder="sk-ant-oat…" autocomplete="off" spellcheck="false">
+          <button class="btn" data-test="claude" data-i18n="test"></button>
         </div>
       </div>
-      <div class="row msg-row" data-only="android" data-msg="anthropic" style="display:none;min-height:0;padding:12px 24px"><span></span></div>
+      <div class="row msg-row" data-only="android" data-msg="claude" style="display:none;min-height:0;padding:12px 24px"><span></span></div>
     </div>
 
     <div class="card">
@@ -250,6 +250,12 @@
         <div class="l"><b data-i18n="chatrot.words"></b></div>
         <input type="number" data-k="chat_rotate_words" min="100" max="20000" step="100">
       </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="api"></h2>
+      <div class="row"><div class="l"><b data-i18n="api.enabled"></b><small data-i18n="api.hint"></small></div><label class="switch"><input type="checkbox" data-k="api_enabled"><i></i></label></div>
+      <div class="row"><div class="l"><b data-i18n="api.port"></b><small data-i18n="api.port.hint"></small></div><input type="number" data-k="api_port" min="1024" max="65535" step="1"></div>
     </div>
 
     <div class="card">

@@ -97,7 +97,7 @@ class Store(ctx: Context) {
             return JSONObject()
                 .put("api_key", "")
                 .put("deepgram_key", "")
-                .put("anthropic_key", "")
+                .put("claude_token", "")
                 .put("stt_order", providerOrder("groq", "deepgram"))
                 .put("cleanup_order", providerOrder("claude", "groq"))
                 .put("claude_model", "claude-haiku-5-5")

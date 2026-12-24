@@ -180,7 +180,7 @@ function bind() {
       else if (el.type === "number") S[k] = parseFloat(el.value) || 0;
       else S[k] = el.value;
       if (k === "mode" || k === "cleanup") renderModes();
-      if (["api_key", "deepgram_key", "anthropic_key", "claude_model", "llm_model"].includes(k) && $("#stt-list")) renderPrios();
+      if (["api_key", "deepgram_key", "claude_token", "claude_model", "llm_model"].includes(k) && $("#stt-list")) renderPrios();
       if (k === "theme" || k === "font") applyTheme();
       if (k === "ui_lang") { setLang(S[k]); return; }
       queueSave();
@@ -329,25 +329,37 @@ $("#l-add").onclick = addLearned;
 const KEY_TESTS = {
   groq: { cmd: "test_api", field: "api_key" },
   deepgram: { cmd: "test_deepgram", field: "deepgram_key" },
-  anthropic: { cmd: "test_anthropic", field: "anthropic_key" },   // phone only (desktop uses the Claude login)
+  claude: { cmd: "test_claude", field: "claude_token" },   // phone only: Claude Code in Voiceo's Linux (desktop uses the Claude login)
 };
 const ANDROID = document.documentElement.classList.contains("android") || !!window.platformChecks;
-// Desktop: Claude is ready when the Claude Code login exists. Phone: the assistant's Claude login, or an API key.
+// Desktop: Claude is ready when the Claude Code login exists. Phone: Claude Code runs in Voiceo's own Linux and
+// needs the subscription token (claude setup-token).
 let claudeSignedIn = false;
+let linuxSt = {};
+async function refreshLinux() {
+  try { linuxSt = JSON.parse(await invoke("linux_status")); } catch (_) { linuxSt = {}; }
+  const el = $("#linux-state");
+  if (el) {
+    el.textContent = linuxSt.busy ? linuxSt.busy : linuxSt.claude ? t("linux.ready") : linuxSt.error ? linuxSt.error : t("linux.missing");
+    el.classList.toggle("on", !!linuxSt.claude && !linuxSt.busy);
+  }
+  const btn = $("#linux-install");
+  if (btn) { btn.disabled = !!linuxSt.busy || !!linuxSt.claude; btn.textContent = linuxSt.claude ? t("linux.installed") : t("linux.install"); }
+}
+$("#linux-install")?.addEventListener("click", async () => {
+  try { await invoke("linux_install"); toast(t("linux.started")); } catch (e) { toast(String(e)); }
+  refreshLinux();
+});
 async function refreshClaude() {
   const before = claudeSignedIn;
   if (ANDROID) {
-    let plan = false;
-    try { plan = !!(await invoke("system_status")).claude_login; } catch (_) {}
-    const phone = $("#claude-phone-state");
-    if (phone) { phone.textContent = t(plan ? "claude.on" : "claude.off"); phone.classList.toggle("on", plan); }
-    claudeSignedIn = plan || !!(S.anthropic_key || "").trim();
+    await refreshLinux();
+    claudeSignedIn = !!linuxSt.claude && !!(S.claude_token || "").trim();
   } else { try { claudeSignedIn = await invoke("claude_status"); } catch (_) { claudeSignedIn = false; } }
   const el = $("#claude-state");
   if (el) { el.textContent = t(claudeSignedIn ? "claude.on" : "claude.off"); el.classList.toggle("on", claudeSignedIn); }
   if (claudeSignedIn !== before) renderPrios();   // only on change: a re-render would cancel a drag in progress
 }
-$("#claude-assistant")?.addEventListener("click", () => invoke("open_assistant").catch((e) => toast(String(e))));
 $("#claude-login")?.addEventListener("click", async () => {
   try { await invoke("claude_login"); toast(t("claude.console")); }
   catch (e) { toast(String(e)); }

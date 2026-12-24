@@ -29,7 +29,7 @@ object Pipeline {
         val words = raw.trim().split(Regex("\\s+")).size
         if (s.optBoolean("cleanup", true) && s.optString("mode") != "raw" && words >= s.optInt("min_words_cleanup", 3)) {
             val hints = Glossary.candidates(ctx, raw, terms)
-            val (out, err) = cleanupChain(s, raw, hints, terms, groq)
+            val (out, err) = cleanupChain(ctx, s, raw, hints, terms, groq)
             if (out != null) text = out
             if (err != null) warn = "Cleanup fehlgeschlagen: $err"
         }
@@ -55,14 +55,16 @@ object Pipeline {
     }
 
     /** Returns (cleaned text or null for "keep the raw text", last error when every provider failed). */
-    private fun cleanupChain(s: org.json.JSONObject, raw: String, hints: List<Pair<String, String>>, terms: List<String>, groq: Groq): Pair<String?, String?> {
+    private fun cleanupChain(ctx: Context, s: org.json.JSONObject, raw: String, hints: List<Pair<String, String>>, terms: List<String>, groq: Groq): Pair<String?, String?> {
         val system = groq.systemPrompt(s, hints, terms) ?: return null to null
         val errs = mutableListOf<String>()
         for ((id, enabled) in s.providers("cleanup_order")) {
             if (!enabled) continue
             try {
                 when (id) {
-                    "claude" -> if (s.optString("anthropic_key").isNotBlank()) return Claude().cleanup(s, system, raw) to null
+                    "claude" -> if (s.optString("claude_token").isNotBlank() && Linux.claudeInstalled(ctx)) {
+                        return ClaudeCode.cleanup(ctx, s, system, raw) to null
+                    }
                     "groq" -> if (s.optString("api_key").isNotBlank()) return groq.cleanup(s, raw, hints, terms) to null
                 }
             } catch (e: Groq.ApiError) {

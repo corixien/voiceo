@@ -167,11 +167,25 @@ class MainActivity : Activity(), Dictation.Listener {
             "clear_history" -> { store.clearHistory(); "null" }
             "test_api" -> Groq(this@MainActivity).checkKey(a.optString("key")).toString().let { JSONObject.quote(it) }
             "test_deepgram" -> Deepgram().checkKey(a.optString("key")).toString().let { JSONObject.quote(it) }
-            "test_anthropic" -> Claude().checkKey(a.optString("key")).toString().let { JSONObject.quote(it) }
+            "linux_status" -> JSONObject()
+                .put("unpacked", Linux.unpacked(this@MainActivity))
+                .put("claude", Linux.claudeInstalled(this@MainActivity))
+                .put("token", store.settings().optString("claude_token").isNotBlank())
+                .put("busy", Linux.busyText)
+                .put("error", Linux.lastError)
+                .toString()
+            "linux_install" -> {
+                if (Linux.busyText.isEmpty()) Thread { try { Linux.install(this@MainActivity) } catch (_: Exception) {} }.start()
+                "null"
+            }
+            "test_claude" -> {
+                val s = store.settings()
+                JSONObject.quote(ClaudeCode.check(this@MainActivity, a.optString("key"), s.optString("claude_model", "claude-haiku-5-5")))
+            }
             "system_status" -> JSONObject()
                 .put("api_key", store.settings().optString("api_key").isNotBlank())
                 .put("deepgram_key", store.settings().optString("deepgram_key").isNotBlank())
-                .put("anthropic_key", store.settings().optString("anthropic_key").isNotBlank())
+                .put("claude", Linux.claudeInstalled(this@MainActivity) && store.settings().optString("claude_token").isNotBlank())
                 .put("accessibility", accessibilityEnabled())
                 .put("restricted", accessibilityRestricted())
                 .put("mic", Dictation.hasMic(this@MainActivity))

@@ -50,10 +50,21 @@ Learning reads the text field Voiceo inserted into through Windows UI Automation
 
 Groq free tier limits apply (Whisper 20 requests per minute, chat models 8000 tokens per minute). `project-resume.md` holds the current development state for new sessions.
 
-## Android: Assistent (Buddy)
+## Android: Claude-Cleanup in eigener Linux-Umgebung
 
-Die Android-App enthält [Buddy](https://github.com/ghorbelhamdi/buddy-android) (Apache-2.0, siehe `NOTICE`) unter `android/buddy/`.
-Bauen: `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug` (JDK 17 bis 25, Android-SDK 37). Mit `-PdevSuffix` installiert sich der Debug-Build neben der Release-App.
+Die Android-App richtet sich unter „Einstellungen → API-Keys“ selbst ein kleines Linux ein (Alpine, über `proot`)
+und installiert darin Claude Code. Die Nachbearbeitung läuft über das Claude-Abo:
 
-Die nativen Bibliotheken (proot für die Linux-Umgebung) baut `android/native/build.sh` mit dem NDK; der Release-Workflow macht das auf Ubuntu.
-Lokal unter Linux: `ANDROID_NDK_HOME=<ndk> bash android/native/build.sh`. Ohne diese Dateien startet die App, die Linux-Umgebung des Assistenten aber nicht.
+1. Auf dem PC einmal `claude setup-token` ausführen und den Token in das Feld „Claude-Token“ einfügen (kein API-Key).
+2. „Einrichten“ drücken. Alpine (rund 4 MB) und Node.js werden geladen, Claude Code installiert (einmalig).
+3. „Test“ prüft Token und Claude Code mit einer kurzen Anfrage.
+
+Die Binärdateien `libproot.so`, `libproot-loader.so` und `libtalloc.so` liegen unter `android/app/src/main/jniLibs/arm64-v8a/`
+(proot, GPL-2.0, Quelle: https://github.com/termux/proot, Tag v5.1.107.102).
+
+Bauen: `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug` (JDK 17 bis 25, Android-SDK 37).
+Release-APK und Installation: `android\scripts\release-and-install.ps1 -Version X.Y.Z` (siehe Skript-Kopf).
+
+## Schnittstelle für andere Apps
+
+Am PC lauscht Voiceo lokal auf Port 17431, am Handy gibt es Intents. Beschreibung und Beispiele: [docs/integration.md](docs/integration.md).
