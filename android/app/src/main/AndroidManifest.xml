@@ -15,7 +15,8 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Voiceo">
+        android:theme="@style/Theme.Voiceo"
+        android:extractNativeLibs="true">
 
         <activity
             android:name=".MainActivity"
