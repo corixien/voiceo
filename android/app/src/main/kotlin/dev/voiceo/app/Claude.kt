@@ -13,9 +13,9 @@ import java.net.URL
  * `chat_rotate_after` dictations, after `chat_rotate_words` words, or when the cleanup prompt changed.
  * The system prompt tells the model that each dictation stands alone.
  */
-class Claude(private val open: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }) {
+class Claude {
     companion object {
-        internal const val ISOLATION_NOTE = "\n\nEach user message is a separate dictation. Do not use, repeat or refer to " +
+        private const val ISOLATION_NOTE = "\n\nEach user message is a separate dictation. Do not use, repeat or refer to " +
             "earlier dictations; treat every <transcript> on its own. Only the newest transcript is edited."
 
         // one chat for the whole process, shared by every dictation
@@ -24,24 +24,12 @@ class Claude(private val open: (URL) -> HttpURLConnection = { it.openConnection(
         private var chatSystem = ""
         private var dictations = 0
         private var words = 0
-
-        /** Forget the shared chat. */
-        internal fun reset() = synchronized(lock) { history = JSONArray(); chatSystem = ""; dictations = 0; words = 0 }
-
-        internal fun cleanOutput(raw: String, text: String): String? {
-            var out = raw
-            val a = out.indexOf("<think>"); val b = out.indexOf("</think>")
-            if (a in 0 until b) out = out.removeRange(a, b + 8)
-            out = out.replace("<transcript>", "").replace("</transcript>", "").trim()
-            if (out.isEmpty() || out.length > text.length * 3 + 80) return null
-            return out
-        }
     }
 
     private val base = "https://api.anthropic.com/v1"
 
     private fun call(key: String, path: String, body: ByteArray?): Pair<Int, String> {
-        val c = open(URL(base + path))
+        val c = URL(base + path).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 8_000
             c.readTimeout = 60_000
@@ -116,5 +104,14 @@ class Claude(private val open: (URL) -> HttpURLConnection = { it.openConnection(
         val (code, body) = call(key, "/models", null)
         if (code !in 200..299) throw Groq.ApiError(code, message(code, body))
         return JSONObject(body).optJSONArray("data")?.length() ?: 0
+    }
+
+    private fun cleanOutput(raw: String, text: String): String? {
+        var out = raw
+        val a = out.indexOf("<think>"); val b = out.indexOf("</think>")
+        if (a in 0 until b) out = out.removeRange(a, b + 8)
+        out = out.replace("<transcript>", "").replace("</transcript>", "").trim()
+        if (out.isEmpty() || out.length > text.length * 3 + 80) return null
+        return out
     }
 }

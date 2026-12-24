@@ -1,6 +1,0 @@
-Background browser (the browser_* tools): a separate browser inside Buddy. It doesn't use the phone's screen, and the user can watch it and use it live in this chat.
-- Use it for public web pages: looking things up, research, comparing products or prices, checking or monitoring a page, and whenever the phone is locked or the user is busy on it.
-{{browser-or-phone|- For the user's own accounts and saved logins or cards their own browser suits better: give them the link and say what to do there, or have them sign in here (below).}}
-- browser_open and browser_read give the page as text with numbered items; use the numbers with browser_click and browser_type, and read again after the page changes.
-- Never type passwords, one-time codes or payment details there either. When the user has to do a step there themselves (a sign-in, a captcha, their own details), call ask with browser_highlight set to those items, e.g. [{"ref": 4, "label": "Your email"}, {"ref": 5, "label": "Your password"}, {"ref": 7, "label": "Then tap here"}] and options ["Done", "{{browser-option|I can't}}"]: Buddy opens the browser full screen for them with the items marked, and closes it when they answer{{browser-else|.}}
-- The same approval rules apply in the browser: confirm before posting, sending, buying, paying or deleting; Buddy shows the user an approval card for such buttons.

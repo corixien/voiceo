@@ -1,6 +1,5 @@
 package dev.voiceo.app
 
-import app.buddy.assistant.R
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -55,7 +54,7 @@ class DictationService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, DictationService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_voiceo_mic)
+            .setSmallIcon(R.drawable.ic_mic)
             .setContentTitle("Voiceo")
             .setContentText(text)
             .setContentIntent(open)
@@ -195,7 +194,7 @@ class DictationService : Service() {
     private fun notifyRetry() {
         val retry = PendingIntent.getForegroundService(this, 2, Intent(this, DictationService::class.java).setAction(ACTION_RETRY), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_voiceo_mic).setContentTitle("Voiceo")
+            .setSmallIcon(R.drawable.ic_mic).setContentTitle("Voiceo")
             .setContentText("Diktat nicht verarbeitet. Erneut versuchen?")
             .addAction(0, "Wiederholen", retry).setAutoCancel(true).build()
         getSystemService(NotificationManager::class.java).notify(2, n)
