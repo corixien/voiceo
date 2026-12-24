@@ -32,8 +32,7 @@
   let state = "idle", message = "", running = false, last = 0;
   let off = HIDDEN, vel = 0, shown = false, wasClear = false;      // bubble vertical offset spring
   let ripple = 0, ripplePhase = 0;                              // screen-edge membrane wobble
-  let suck = 1;                                                 // mascot: 0 = on the bubble, 1 = sucked into the camera
-  const CAM = { x: W / 2, y: -46 };                             // camera notch: above the top edge of the overlay
+  let mOff = 40, mVel = 0;                                      // mascot rises later than the bubble
   let level = 0, rawBands = new Array(16).fill(0), peakRef = 0.02;
   const env = new Array(BARS).fill(0), bh = new Array(BARS).fill(BAR_MIN), bv = new Array(BARS).fill(0);
   let labelAlpha = 0, lookX = 0, lookT = 0, lookTarget = 0;
@@ -166,9 +165,6 @@
     }
   }
 
-  const easeInOut = (x) => x * x * (3 - 2 * x);
-  const smoothstep = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-
   function frame(now) {
     const dt = Math.min(0.034, (now - last) / 1000); last = now;
     const t = now;
@@ -186,8 +182,10 @@
     ripple *= Math.pow(0.012, dt);           // ~0.5s decay
     ripplePhase += dt * 24;
 
-    // mascot: swirls into the camera when the bubble leaves, and swirls back out when it appears
-    suck += ((shown ? 0 : 1) - suck) * (1 - Math.exp(-dt * (shown ? 6.5 : 2.4)));
+    // mascot rises after the bubble
+    const mGoal = shown ? 0 : 46;
+    mVel += (-340 * (mOff - mGoal) - 17 * mVel) * dt;
+    mOff += mVel * dt;
 
     // gaze
     lookT += dt;
@@ -198,29 +196,14 @@
     ctx.clearRect(0, 0, W, H);
 
     // mascot sits behind the bubble and peeks over its top-right corner
-    const mx = CX + BW / 2 - 50, my = top - 15;
-    const p = easeInOut(suck);
-    if (p < 0.999) {
-      // vortex: travels toward the camera while the swirl radius shrinks and the body shrinks and fades
-      const ang = p * Math.PI * 5;
-      const rad = (1 - p) * 30 + 2;
-      const cx = mx + (CAM.x - mx) * p + Math.cos(ang) * rad;
-      const cy = my + (CAM.y - my) * p + Math.sin(ang) * rad * 0.55;
-      const fade = 1 - smoothstep(0.5, 1, p);
-      ctx.save();
-      ctx.globalAlpha = fade;
-      window.Voi.draw(ctx, { x: cx, y: cy, s: 1 - 0.7 * p, state: state === "idle" ? "idle" : state, t, level: Math.min(1, level * 9), look: [lookX, state === "listening" ? 0.1 : 0] });
-      ctx.restore();
-    }
+    const mx = CX + BW / 2 - 50, my = top - 15 + mOff;
+    const mState = state === "idle" ? "idle" : state;
+    window.Voi.draw(ctx, { x: mx, y: my, s: 1, state: mState, t, level: Math.min(1, level * 9), look: [lookX, state === "listening" ? 0.1 : 0] });
     drawBubble(top, t);
-    if (p < 0.05) {
-      ctx.save(); ctx.globalAlpha = 1 - p * 20;
-      window.Voi.hands(ctx, { x: mx, y: top + 2, s: 1 });
-      ctx.restore();
-    }
+    window.Voi.hands(ctx, { x: mx, y: top + 2 + Math.max(0, mOff * 0.4), s: 1 });
     drawMembrane(top, t);
 
-    const settled = !shown && off > HIDDEN - 0.5 && Math.abs(vel) < 1 && ripple < 0.15 && suck > 0.995;
+    const settled = !shown && off > HIDDEN - 0.5 && Math.abs(vel) < 1 && ripple < 0.15 && mOff > 45;
     if (settled) { running = false; ctx.clearRect(0, 0, W, H); return; }
     requestAnimationFrame(frame);
   }
