@@ -27,12 +27,16 @@
 - Oberfläche im Browser mit Mock: Desktop zeigt die Claude-Anmeldung, Android Claude- und Anthropic-Zeile; Reihenfolge und An/Aus werden gespeichert.
 - Handy (SM-S916B, Android 16): `dev.voiceo.app.dev` installiert, startet, Assistent-Onboarding öffnet, kein Absturz.
 
+- Release `android-v0.4.1` (CI): Tests grün, native Bibliotheken in der APK, unsigniert. `android-v0.4.0` scheiterte an den fehlenden `libandroid-shmem`-Quellen (im lokalen Buddy-Klon nicht ausgecheckt).
+- proot aus dem Release läuft auf dem Handy (`libproot.so --version` 5.1.107.102, aus `dev.voiceo.app.dev` mit diesen Bibliotheken).
+
 ## Nicht geprüft
 - Echtes Diktat (Voiceo-Engine, Overlay, Einfügen, Lernen) mit echten Keys.
 - Claude-Cleanup im Container: braucht Einrichtung und Anmeldung im Assistenten; Dauer pro Diktat unbekannt.
-- Linux-Umgebung, Handysteuerung, Routinen, MCP am Handy. Der lokale Debug-Build enthält keine `.so`-Dateien, die baut nur die CI.
+- Linux-Umgebung, Handysteuerung, Routinen, MCP am Handy. Ein lokaler Windows-Build enthält die `.so`-Dateien nicht, die baut die CI.
 
 ## Offen
+- Die Test-App `dev.voiceo.app.dev` liegt noch auf dem Handy (entfernen: `adb uninstall dev.voiceo.app.dev`).
 - **Release-Signatur fehlt.** Im Repo sind keine Secrets, deshalb baut der Workflow eine unsignierte APK, die sich nicht über die installierte `dev.voiceo.app` installieren lässt. Der alte Schlüssel lag unter `~/.config/voiceo-android/` (Linux) und ist auf diesem Rechner nicht vorhanden. Er muss zum Zertifikat `ca05397a…06ce08` passen.
 - Die separate App `app.buddy.assistant` ist noch installiert; ihre Daten werden nicht übernommen.
 - Neue Berechtigungen (u. a. Standort, Kalender, Benachrichtigungszugriff, zweite Bedienungshilfe) und `usesCleartextTraffic` kommen aus Buddy.
