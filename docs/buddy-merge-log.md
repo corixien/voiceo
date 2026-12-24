@@ -35,6 +35,10 @@
 - Claude-Cleanup im Container: braucht Einrichtung und Anmeldung im Assistenten; Dauer pro Diktat unbekannt.
 - Linux-Umgebung, Handysteuerung, Routinen, MCP am Handy. Ein lokaler Windows-Build enthält die `.so`-Dateien nicht, die baut die CI.
 
+## Neuer Release-Schlüssel (24.12.2026)
+- Zertifikat SHA-256 `42c943ca1f56e9b5ce09fad22185fc7b4259586fdb4b700595cb4e82c2cd7098`, Secrets im Repo gesetzt.
+- `android-v0.4.2` ist damit signiert (versionCode 11). Installation erst nach bestätigter Deinstallation der alten App.
+
 ## Offen
 - Der alte Release-Schlüssel ist verloren (Aussage des Nutzers, 24.12.2026). Neuen Schlüssel legt der Nutzer mit `android/scripts/new-release-key.ps1` an; danach neuer Tag. Vor der Installation muss die alte App deinstalliert werden (lokale Daten gehen verloren, vorher bestätigen lassen).
 - Die Test-App `dev.voiceo.app.dev` liegt noch auf dem Handy (entfernen: `adb uninstall dev.voiceo.app.dev`).

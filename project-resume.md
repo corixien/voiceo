@@ -42,6 +42,8 @@ Native Kotlin (no Compose, no NDK, AGP 9.4.1, Gradle 9.8.1, JDK 25 ok, minSdk 29
 
 Since 2026-12-24 the Android app also contains the Buddy assistant (`android/buddy/`, namespace `app.buddy.assistant`, minSdk 30, targetSdk 36, native libs built in CI). Read `docs/buddy-merge-log.md` before changing it.
 
+New release key since 2026-12-24 (old one lost): cert SHA-256 `42c943ca...cd7098`, keystore on the user's PC in `~/.voiceo-android/release.jks`, repo secrets set; CI signs releases. The older cert fingerprint above is obsolete.
+
 ## 5. Invariants and gotchas
 - Overlay must never take focus (`focusable: false`, `focus: false` in tauri.conf.json) and is click-through (`set_ignore_cursor_events(true)`).
 - Hotkey hook callback must stay fast: it only queues the key event; the worker thread evaluates combos. Windows drops low-level hooks that block too long.
