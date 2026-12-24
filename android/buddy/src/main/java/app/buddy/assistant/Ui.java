@@ -1176,7 +1176,7 @@ final class Ui {
      * Code says the same of Google Play (its own text under the same name: app/src/play/res).
      */
     static String downloadNote(Context c, String s) {
-        return Flavor.FDROID || Edition.PLAY ? s + "\n" + c.getString(R.string.fdroid_download_note) : s;
+        return Edition.PLAY ? s + "\n" + c.getString(R.string.fdroid_download_note) : s;
     }
 
     /**

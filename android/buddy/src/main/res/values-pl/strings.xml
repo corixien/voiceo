@@ -1809,7 +1809,7 @@
     <!-- Routines: tasks saved as their steps, done again without the agent (RoutinesActivity, the routine tool). -->
     <string name="routines_title">Rutyny</string>
     <string name="shortcut_talk">Mów</string>
-    <string name="shortcut_talk_long">Rozmawiaj z Buddym</string>
+    <string name="shortcut_talk_long">Rozmawiaj z Voiceo</string>
     <string name="shortcut_bubble">Dymek</string>
     <string name="shortcut_bubble_long">Pokaż dymek</string>
     <string name="hub_tool_routine">Przegląda rutyny</string>
@@ -2420,7 +2420,7 @@
     <string name="signin_remote_opencode">Na dowolnym urządzeniu otwórz link poniżej, zaloguj się do OpenCode i zatwierdź kod. Voiceo dokończy sam.</string>
     <string name="signin_opencode_sign_out">Wyloguj z OpenCode</string>
     <string name="signin_opencode_sign_out_title">Wylogować z OpenCode?</string>
-    <string name="signin_opencode_sign_out_text">Modele Zen oraz modele Go bez klucza Go przestaną działać w Buddym, dopóki nie zalogujesz się ponownie. Darmowe modele zostają. To usuwa też konto OpenCode dodane w terminalu.</string>
+    <string name="signin_opencode_sign_out_text">Modele Zen oraz modele Go bez klucza Go przestaną działać w Voiceo, dopóki nie zalogujesz się ponownie. Darmowe modele zostają. To usuwa też konto OpenCode dodane w terminalu.</string>
     <string name="signin_opencode_sign_out_failed">Wylogowanie się nie zakończyło. %1$s</string>
     <string name="go_key_add">Dodaj klucz OpenCode Go</string>
     <string name="go_key_change">Zmień klucz OpenCode Go</string>

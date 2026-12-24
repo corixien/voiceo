@@ -85,7 +85,7 @@
     <string name="bubble_tip_stop_voice">Tipp: Halte die Bubble gedrückt, um die Stimme zu stoppen</string>
     <string name="bubble_tip_hold_menu">Tipp: Halte die Bubble gedrückt, um zu pausieren, zu stoppen oder etwas zu ergänzen</string>
     <string name="bubble_stopping">Wird gestoppt…</string>
-    <string name="bubble_nothing_running">In Buddys Chats läuft gerade nichts.</string>
+    <string name="bubble_nothing_running">In Voiceos Chats läuft gerade nichts.</string>
     <string name="bubble_nothing_running_chat">In diesem Chat läuft gerade nichts.</string>
     <string name="bubble_allow_mic_tap_mic">Erlaube Voiceo den Mikrofonzugriff und tippe dann noch einmal auf das Mikrofon.</string>
     <string name="bubble_allow_mic_tap_bubble">Erlaube Voiceo den Mikrofonzugriff und tippe dann noch einmal auf die Bubble.</string>
@@ -128,8 +128,8 @@
     <string name="card_answer_hint">Deine Antwort…</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
-    <string name="hub_accessibility_dead">Buddys Bedienungshilfe-Dienst läuft nicht, obwohl er eingeschaltet ist: Android hat Voiceo beendet und den Dienst nicht wieder gestartet, daher erreichen Agenten das Handy nicht. Schalte Voiceo unter Android-Einstellungen → Bedienungshilfen aus und wieder ein. Damit es nicht wieder passiert: Erlaube Voiceo den Autostart in den App-Einstellungen des Handys, falls es das gibt, und gib Mikrofon und Standort „Während der App-Nutzung“, nicht „Nur dieses Mal“. Manche Handys schließen Apps auch, wenn der Bildschirm sperrt oder der Akku knapp wird: Sperre Voiceo in den letzten Apps oder nimm es in den Akku- oder Sicherheitseinstellungen des Handys von der Bereinigung aus.</string>
-    <string name="hub_accessibility_off">Buddys Bedienungshilfe-Dienst ist aus, daher erreichen Agenten das Handy nicht. Schalte Voiceo unter Android-Einstellungen → Bedienungshilfen ein.</string>
+    <string name="hub_accessibility_dead">Voiceos Bedienungshilfe-Dienst läuft nicht, obwohl er eingeschaltet ist: Android hat Voiceo beendet und den Dienst nicht wieder gestartet, daher erreichen Agenten das Handy nicht. Schalte Voiceo unter Android-Einstellungen → Bedienungshilfen aus und wieder ein. Damit es nicht wieder passiert: Erlaube Voiceo den Autostart in den App-Einstellungen des Handys, falls es das gibt, und gib Mikrofon und Standort „Während der App-Nutzung“, nicht „Nur dieses Mal“. Manche Handys schließen Apps auch, wenn der Bildschirm sperrt oder der Akku knapp wird: Sperre Voiceo in den letzten Apps oder nimm es in den Akku- oder Sicherheitseinstellungen des Handys von der Bereinigung aus.</string>
+    <string name="hub_accessibility_off">Voiceos Bedienungshilfe-Dienst ist aus, daher erreichen Agenten das Handy nicht. Schalte Voiceo unter Android-Einstellungen → Bedienungshilfen ein.</string>
     <string name="steps_title">Schritte</string>
     <string name="steps_intro">Was der Agent in den letzten 3 Durchläufen dieses Chats auf dem Handy gemacht hat, mit dem Bildschirm nach jedem Schritt. Nur auf diesem Handy gespeichert, wird mit dem Chat gelöscht. Tippe auf ein Bild, um es größer zu sehen.</string>
     <string name="steps_none">Noch keine Schritte in diesem Chat.</string>
@@ -172,7 +172,7 @@
     <string name="setup_chat_bubble">Chat-Bubble</string>
     <string name="setup_chat_bubble_info">Schwebt über anderen Apps. Ziehe sie auf das ✕, um sie auszublenden; Freigabekarten erscheinen trotzdem, wenn ein Agent dein OK braucht.</string>
     <string name="setup_bubble_hide_in_app">Ausblenden, solange Voiceo geöffnet ist</string>
-    <string name="setup_bubble_hide_in_app_info">Keine Bubble über Buddys eigenen Bildschirmen. Für eine Freigabekarte oder eine Frage erscheint sie dort trotzdem, und sie ist wieder da, sobald du Voiceo verlässt.</string>
+    <string name="setup_bubble_hide_in_app_info">Keine Bubble über Voiceos eigenen Bildschirmen. Für eine Freigabekarte oder eine Frage erscheint sie dort trotzdem, und sie ist wieder da, sobald du Voiceo verlässt.</string>
     <string name="setup_tap_action">Tippen auf die Bubble</string>
     <string name="setup_tap_panel">Chatfenster</string>
     <string name="setup_tap_talk">Sprechen</string>
@@ -221,7 +221,7 @@
     <string name="background_step3">3. Voiceo liest den Code, koppelt und bringt dich hierher zurück. Bleibt es irgendwo hängen, mach diesen Schritt selbst, und Voiceo macht weiter.</string>
     <string name="background_setup">Einrichten</string>
     <string name="background_open_options">Entwickleroptionen öffnen</string>
-    <string name="background_installing">adb für Buddys Linux wird geholt…</string>
+    <string name="background_installing">adb für Voiceos Linux wird geholt…</string>
     <string name="background_waiting">Warte auf „Gerät über einen Kopplungscode koppeln“ in „Debugging über WLAN“…</string>
     <string name="background_pairing">Kopplung läuft…</string>
     <string name="background_starting">Helfer wird gestartet…</string>
@@ -232,7 +232,7 @@
     <string name="background_asleep">Sein Helfer läuft nicht. Er startet mit der ersten Hintergrundaufgabe oder jetzt. Tippe nach einem Neustart des Handys auf „Jetzt starten“: Voiceo schaltet dafür „Debugging über WLAN“ ein (das WLAN muss verbunden sein).</string>
     <string name="background_start_now">Jetzt starten</string>
     <string name="background_failed">Das hat nicht geklappt: %1$s</string>
-    <string name="background_needs_linux">Der Hintergrundmodus braucht Buddys Linux. Installiere zuerst einen Agenten.</string>
+    <string name="background_needs_linux">Der Hintergrundmodus braucht Voiceos Linux. Installiere zuerst einen Agenten.</string>
     <string name="background_needs_service">Aktiviere zuerst die Bedienungshilfe von Voiceo.</string>
     <string name="background_no_dialog">Voiceo hat den Kopplungsdialog nicht rechtzeitig gesehen. Versuch es noch einmal.</string>
     <string name="background_remove">Entfernen</string>
@@ -250,7 +250,7 @@
     <string name="chat_bg_more">Weitere Einstellungen</string>
     <string name="chat_bg_connected_info">Agenten in Hintergrund-Chats können auf einem eigenen Bildschirm arbeiten.</string>
     <string name="chat_bg_needs_control">Braucht die Handysteuerung</string>
-    <string name="chat_bg_needs_control_info">Agenten lesen und tippen auf ihrem verborgenen Bildschirm über die Handysteuerung, und die läuft gerade nicht. Schalte sie in Buddys Einstellungen ein, dann geht der Hintergrundmodus wieder.</string>
+    <string name="chat_bg_needs_control_info">Agenten lesen und tippen auf ihrem verborgenen Bildschirm über die Handysteuerung, und die läuft gerade nicht. Schalte sie in Voiceos Einstellungen ein, dann geht der Hintergrundmodus wieder.</string>
     <string name="chat_bg_setup_info">Lässt einen Agenten auf einem eigenen Bildschirm in deinen Apps arbeiten, während du dein Handy benutzt. Die Einrichtung dauert etwa eine Minute und braucht WLAN.</string>
     <string name="background_security">Über „Debugging über WLAN“ können gekoppelte Geräte dieses Handy steuern. Voiceo koppelt nur sich selbst, auf diesem Handy, und sein Helfer lauscht nur hier.</string>
     <string name="chat_background_info">Der Agent nutzt einen eigenen Bildschirm, und du benutzt dein Handy weiter. Ein Schritt, der dich braucht, etwa eine Anmeldung, kommt auf deinen Bildschirm.</string>
@@ -263,7 +263,7 @@
     <string name="background_shell_ask">Vor jedem Befehl fragen</string>
     <string name="background_shell_ask_info">Eine Freigabekarte zeigt zuerst den Befehl. Ohne sie steht nichts zwischen einem getäuschten Agenten und deinem Handy: Ein Befehl kann sogar auf eine Freigabekarte tippen.</string>
     <string name="background_install">Apps ohne Android-Dialog installieren</string>
-    <string name="background_install_info">Eine App aus Buddys Linux installiert der Helfer, sobald du auf Buddys eigener Karte zustimmst. Androids Installer öffnet sich nicht, die Karte ist also die einzige Frage. Buddys eigene Updates werden genauso installiert, nachdem du auf Aktualisieren getippt hast. Der Helfer muss laufen.</string>
+    <string name="background_install_info">Eine App aus Voiceos Linux installiert der Helfer, sobald du auf Voiceos eigener Karte zustimmst. Androids Installer öffnet sich nicht, die Karte ist also die einzige Frage. Voiceos eigene Updates werden genauso installiert, nachdem du auf Aktualisieren getippt hast. Der Helfer muss laufen.</string>
     <string name="tools_card_install">Auf diesem Telefon installieren, ohne Androids eigenen Dialog?\n\n%1$s</string>
     <string name="tools_card_shell">Auf dem Handy ausführen:\n%1$s</string>
     <string name="activity_shell">Führt einen Handy-Befehl aus</string>
@@ -301,7 +301,7 @@
     <string name="debug_lock">WLAN-Debugging anlassen</string>
     <string name="debug_lock_info">Schaltet das Handy es aus, schaltet Voiceo es wieder ein (im WLAN), damit der Helfer immer wieder starten kann.</string>
     <string name="background_fixed">Ohne WLAN wieder starten</string>
-    <string name="background_fixed_info">Manche Handys beenden den Helfer, wenn ein Kabel ein- oder ausgesteckt wird, und zum Starten braucht er sonst WLAN. Ist das hier an, ist das Debugging des Handys bis zum nächsten Neustart auch über einen festen Port erreichbar, und Voiceo kann den Helfer überall starten. Andere Geräte im selben Netzwerk erreichen diesen Port, brauchen aber Buddys Schlüssel, um hineinzukommen. Fragt das Handy einmal, ob du Debugging für ein unbekanntes Gerät zulassen willst, lehne ab.</string>
+    <string name="background_fixed_info">Manche Handys beenden den Helfer, wenn ein Kabel ein- oder ausgesteckt wird, und zum Starten braucht er sonst WLAN. Ist das hier an, ist das Debugging des Handys bis zum nächsten Neustart auch über einen festen Port erreichbar, und Voiceo kann den Helfer überall starten. Andere Geräte im selben Netzwerk erreichen diesen Port, brauchen aber Voiceos Schlüssel, um hineinzukommen. Fragt das Handy einmal, ob du Debugging für ein unbekanntes Gerät zulassen willst, lehne ab.</string>
     <string name="background_fixed_on">Der Port ist offen, bis das Handy neu startet. Bis dahin kann WLAN-Debugging aus bleiben. Nach einem Neustart braucht der Helfer einmal WLAN.</string>
     <string name="background_fixed_later">Wirkt, sobald der Helfer das nächste Mal im WLAN startet.</string>
     <string name="debug_lock_channel">WLAN-Debugging</string>

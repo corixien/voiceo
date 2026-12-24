@@ -76,7 +76,7 @@
     <string name="routines_step_wait">Warten</string>
     <string name="routines_blanks_info">Was soll sie diesmal eingeben?</string>
     <string name="routines_blanks_need">Fülle jedes Feld aus.</string>
-    <string name="routines_need_access">Buddys Bedienungshilfe ist aus, daher kann er den Bildschirm nicht nutzen.</string>
+    <string name="routines_need_access">Voiceos Bedienungshilfe ist aus, daher kann er den Bildschirm nicht nutzen.</string>
     <string name="routines_done_title">„%1$s“ ist fertig</string>
     <string name="routines_done_text">Alle Schritte sind durchgelaufen.</string>
     <string name="routines_stopped_title">„%1$s“ hat angehalten</string>

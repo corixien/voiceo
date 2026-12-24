@@ -69,7 +69,7 @@
     <string name="routines_step_wait">Počkat</string>
     <string name="routines_blanks_info">Co má tentokrát napsat?</string>
     <string name="routines_blanks_need">Vyplňte všechna prázdná místa.</string>
-    <string name="routines_need_access">Buddyho služba usnadnění je vypnutá, takže nemůže používat obrazovku.</string>
+    <string name="routines_need_access">Voiceo služba usnadnění je vypnutá, takže nemůže používat obrazovku.</string>
     <string name="routines_done_title">„%1$s“: hotovo</string>
     <string name="routines_done_text">Všechny kroky proběhly.</string>
     <string name="routines_stopped_title">„%1$s“: zastaveno</string>

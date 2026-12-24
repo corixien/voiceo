@@ -840,8 +840,8 @@
 
     <!-- Settings screen: Voice. -->
     <string name="setup_voice">音声</string>
-    <string name="setup_assist">Buddyをスマホのアシスタントにしたとき</string>
-    <string name="setup_assist_info">Androidの設定 → アプリ → デフォルトのアプリ → デジタルアシスタントアプリでBuddyを選びます。電源ボタンを長押しするとBuddyが起動します：話すは依頼を1回送信、ライブ音声は音声での会話を開始します（Codexへのログインが必要。ない場合は話す）。</string>
+    <string name="setup_assist">Voiceoをスマホのアシスタントにしたとき</string>
+    <string name="setup_assist_info">Androidの設定 → アプリ → デフォルトのアプリ → デジタルアシスタントアプリでVoiceoを選びます。電源ボタンを長押しするとVoiceoが起動します：話すは依頼を1回送信、ライブ音声は音声での会話を開始します（Codexへのログインが必要。ない場合は話す）。</string>
     <string name="setup_assist_unlocked">ロック解除中のみ</string>
     <string name="setup_assist_unlocked_info">ロック画面やスタンバイ中は、電源ボタンの長押しでも、ヘッドセットや車の音声ボタンでも何も起きません。ロック中にも使うにはオフにしてください。</string>
     <string name="setup_voice_input">音声入力</string>
@@ -2347,16 +2347,16 @@
     <string name="signin_opencode_signed_in">OpenCodeにサインイン済み：%1$s</string>
     <string name="signin_opencode_account_note">OpenCodeアカウントで、Goプランのモデルと、アカウントに請求されるZenのモデルが使えます。モデルメニューに追加されます。OpenCode Consoleにある組織の指示、スキル、ツールも一緒に届きます。</string>
     <string name="signin_opencode_needs_update">サインインにはOpenCode 2.3以降が必要です。先にアップデートを確認してください。</string>
-    <string name="signin_approve_opencode">ページに%1$sと表示されていることを確認して承認してください。Buddyは自動で戻ります。</string>
-    <string name="signin_remote_opencode">どの端末でも、下のリンクを開いてOpenCodeにサインインし、コードを承認してください。Buddyが自動で完了します。</string>
+    <string name="signin_approve_opencode">ページに%1$sと表示されていることを確認して承認してください。Voiceoは自動で戻ります。</string>
+    <string name="signin_remote_opencode">どの端末でも、下のリンクを開いてOpenCodeにサインインし、コードを承認してください。Voiceoが自動で完了します。</string>
     <string name="signin_opencode_sign_out">OpenCodeからサインアウト</string>
     <string name="signin_opencode_sign_out_title">OpenCodeからサインアウトしますか？</string>
-    <string name="signin_opencode_sign_out_text">Zenのモデルと、Goキーがない場合のGoのモデルは、再びサインインするまでBuddyで使えなくなります。無料モデルは残ります。ターミナルで追加したOpenCodeアカウントも削除されます。</string>
+    <string name="signin_opencode_sign_out_text">Zenのモデルと、Goキーがない場合のGoのモデルは、再びサインインするまでVoiceoで使えなくなります。無料モデルは残ります。ターミナルで追加したOpenCodeアカウントも削除されます。</string>
     <string name="signin_opencode_sign_out_failed">サインアウトが完了しませんでした。%1$s</string>
     <string name="go_key_add">OpenCode Goキーを追加</string>
     <string name="go_key_change">OpenCode Goキーを変更</string>
     <string name="go_key_title">OpenCode Goキー</string>
-    <string name="go_key_info">OpenCode ConsoleのAPIキーを貼り付けてください。BuddyはそれをOpenCodeに渡し、OpenCodeがBuddyのLinuxに保存します。GoのモデルはOpenCode自体を通してのみ動きます。Buddyはコピーを持たず、バックアップにも含まれません。</string>
+    <string name="go_key_info">OpenCode ConsoleのAPIキーを貼り付けてください。VoiceoはそれをOpenCodeに渡し、OpenCodeがVoiceoのLinuxに保存します。GoのモデルはOpenCode自体を通してのみ動きます。Voiceoはコピーを持たず、バックアップにも含まれません。</string>
     <string name="go_key_hint">OpenCodeのキー</string>
     <string name="go_key_wrong">キーではないようです。</string>
     <string name="go_key_saving">OpenCodeにキーを渡しています…</string>
@@ -2366,7 +2366,7 @@
     <string name="go_key_on">OpenCode Goキーを保存済み。</string>
     <string name="go_key_remove">キーを削除</string>
     <string name="go_key_remove_title">OpenCode Goキーを削除しますか？</string>
-    <string name="go_key_remove_text">BuddyがOpenCodeから自分のキーを外します。その後Goのモデルには、OpenCodeアカウントか、ターミナルで追加したGoのキーが必要です。</string>
+    <string name="go_key_remove_text">VoiceoがOpenCodeから自分のキーを外します。その後Goのモデルには、OpenCodeアカウントか、ターミナルで追加したGoのキーが必要です。</string>
     <string name="go_key_remove_failed">OpenCodeがキーを削除しませんでした。%1$s</string>
     <string name="go_key_removed">OpenCode Goキーを削除しました。</string>
     <string name="conn_opencode_go">OpenCode Go</string>
@@ -2374,8 +2374,8 @@
     <string name="conn_opencode_account_in">OpenCodeアカウントにサインイン済み</string>
     <string name="models_opencode_zen">OpenCode Zen（アカウントに請求）</string>
     <string name="agents_opencode_account">OpenCodeアカウント</string>
-    <string name="backup_opencode_left_out">OpenCodeのチャットの記録は含まれていません。BuddyがそこからOpenCodeのサインイン情報を取り除けませんでした。</string>
-    <string name="backup_opencode_kept">OpenCodeのチャットの記録は復元されませんでした。Buddyがそこからサインイン情報を取り除けませんでした。OpenCodeをインストールしてから、もう一度復元してください。</string>
+    <string name="backup_opencode_left_out">OpenCodeのチャットの記録は含まれていません。VoiceoがそこからOpenCodeのサインイン情報を取り除けませんでした。</string>
+    <string name="backup_opencode_kept">OpenCodeのチャットの記録は復元されませんでした。Voiceoがそこからサインイン情報を取り除けませんでした。OpenCodeをインストールしてから、もう一度復元してください。</string>
     <string name="backup_opencode_not_restored">OpenCodeのチャットの記録は復元されませんでした。この電話のサインイン情報を残したまま、そこからサインイン情報を取り除くことができませんでした。</string>
     <string name="storage_title">ストレージ</string>
     <string name="storage_row">Voiceo がこのスマホに保存しているものと、空けられる容量</string>

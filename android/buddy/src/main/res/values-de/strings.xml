@@ -63,11 +63,11 @@
     <string name="onboarding_agent_sign_in_codex">Melde dich im Browser mit deinem ChatGPT-Konto an und komm dann zurück.</string>
     <string name="onboarding_agent_sign_in_agy">Melde dich mit deinem Google-Konto an. Dein Browser öffnet sich; melde dich dort an und Voiceo übernimmt den Code von selbst.</string>
     <string name="onboarding_agent_sign_in_grok">Melde dich mit deinem Grok-Konto an. Dein Browser öffnet sich; bestätige dort den Code und Voiceo kommt von selbst zurück.</string>
-    <string name="onboarding_agent_download_claude">Lädt einmalig etwa 370 MB herunter (Buddys Linux und Claude Code von Anthropic).</string>
-    <string name="onboarding_agent_download_opencode">Lädt einmalig etwa 300 MB herunter (Buddys Linux, Node.js und OpenCode). Kein Konto nötig.</string>
-    <string name="onboarding_agent_download_codex">Lädt einmalig etwa 210 MB herunter (Buddys Linux, Node.js und Codex von OpenAI).</string>
-    <string name="onboarding_agent_download_agy">Lädt einmalig etwa 150 MB herunter (Buddys Linux und die Antigravity CLI von Google).</string>
-    <string name="onboarding_agent_download_grok">Lädt einmalig etwa 110 MB herunter (Buddys Linux und Grok Build von xAI).</string>
+    <string name="onboarding_agent_download_claude">Lädt einmalig etwa 370 MB herunter (Voiceos Linux und Claude Code von Anthropic).</string>
+    <string name="onboarding_agent_download_opencode">Lädt einmalig etwa 300 MB herunter (Voiceos Linux, Node.js und OpenCode). Kein Konto nötig.</string>
+    <string name="onboarding_agent_download_codex">Lädt einmalig etwa 210 MB herunter (Voiceos Linux, Node.js und Codex von OpenAI).</string>
+    <string name="onboarding_agent_download_agy">Lädt einmalig etwa 150 MB herunter (Voiceos Linux und die Antigravity CLI von Google).</string>
+    <string name="onboarding_agent_download_grok">Lädt einmalig etwa 110 MB herunter (Voiceos Linux und Grok Build von xAI).</string>
     <string name="onboarding_sign_in_claude">Mit Claude anmelden</string>
     <string name="onboarding_sign_in_chatgpt">Mit ChatGPT anmelden</string>
     <string name="onboarding_sign_in_google">Mit Google anmelden</string>
@@ -194,7 +194,7 @@
 
     <!-- Chat screen: Linux tools, the chip beside the model chip (also in the bubble's panel and the New chat sheets) -->
     <string name="chat_linux_tools">Linux-Tools</string>
-    <string name="chat_linux_tools_info">Befehle, Dateien und App-Builds in Buddys Linux</string>
+    <string name="chat_linux_tools_info">Befehle, Dateien und App-Builds in Voiceos Linux</string>
     <string name="chat_linux_tools_title">Linux-Tools aktivieren?</string>
     <string name="chat_linux_tools_what">Der Agent kann dann Befehle ausführen, Pakete installieren und Dateien in ~/.buddy/work bearbeiten, also Apps bauen.</string>
     <string name="chat_linux_tools_when">Nur in diesem Chat, ab deiner nächsten Nachricht.</string>
@@ -426,7 +426,7 @@
     <string name="hub_still_waiting">Wartet noch auf die Antwort des Modells…</string>
     <string name="hub_still_reading_local">Liest noch… Ein Modell auf deinem eigenen Computer kann ein paar Minuten brauchen, vor allem für die erste Antwort.</string>
     <string name="hub_no_answer">Das Modell hat nicht geantwortet. Vielleicht ist es ausgelastet: Versuche es noch einmal oder wähle oben im Chat ein anderes Modell.</string>
-    <string name="hub_helper_gone">Dieser Lauf wurde abgebrochen: Der Helfer, der den Agenten in Buddys Linux ausführt, wurde beendet. Sende deine Nachricht noch einmal.</string>
+    <string name="hub_helper_gone">Dieser Lauf wurde abgebrochen: Der Helfer, der den Agenten in Voiceos Linux ausführt, wurde beendet. Sende deine Nachricht noch einmal.</string>
     <string name="hub_helper_killed">Android hat die Prozesse des Agenten beendet. Manche Telefone beenden Hintergrundprozesse einer App, wenn es viele sind, zum Beispiel mit mehreren Sub-Agenten. Damit sie weiterlaufen: Einstellungen → System → Entwickleroptionen → Beschränkungen für untergeordnete Prozesse deaktivieren.</string>
     <string name="hub_stopping">Wird gestoppt…</string>
     <string name="hub_stopped">Gestoppt.</string>
@@ -571,11 +571,11 @@
     <string name="signin_install_sub_codex">Führt Codex in Voiceo aus – mit deinem ChatGPT-Abo.</string>
     <string name="signin_install_sub_agy">Führt Googles Antigravity CLI in Voiceo aus – mit deinem Google-Konto: im kostenlosen Tarif oder mit Google AI Pro bzw. Ultra.</string>
     <string name="signin_install_sub_grok">Führt Grok Build von xAI in Voiceo aus – mit deinem Grok-Konto (Anmeldung mit Google oder X geht auch).</string>
-    <string name="signin_install_size_claude">Lädt einmalig etwa 370 MB herunter: Buddys Linux und Claude Code von Anthropic. Nutze am besten WLAN.</string>
-    <string name="signin_install_size_opencode">Lädt einmalig etwa 300 MB herunter: Buddys Linux, Node.js und OpenCode. Nutze am besten WLAN.</string>
-    <string name="signin_install_size_codex">Lädt einmalig etwa 210 MB herunter: Buddys Linux, Node.js und Codex von OpenAI. Nutze am besten WLAN.</string>
-    <string name="signin_install_size_agy">Lädt einmalig etwa 150 MB herunter: Buddys Linux und die Antigravity CLI von Google. Nutze am besten WLAN.</string>
-    <string name="signin_install_size_grok">Lädt einmalig etwa 110 MB herunter: Buddys Linux und Grok Build von xAI. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_claude">Lädt einmalig etwa 370 MB herunter: Voiceos Linux und Claude Code von Anthropic. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_opencode">Lädt einmalig etwa 300 MB herunter: Voiceos Linux, Node.js und OpenCode. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_codex">Lädt einmalig etwa 210 MB herunter: Voiceos Linux, Node.js und Codex von OpenAI. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_agy">Lädt einmalig etwa 150 MB herunter: Voiceos Linux und die Antigravity CLI von Google. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_grok">Lädt einmalig etwa 110 MB herunter: Voiceos Linux und Grok Build von xAI. Nutze am besten WLAN.</string>
 
     <!-- Sign-in screen: install or update in progress (screen titles). -->
     <string name="signin_installing">Wird installiert</string>
@@ -656,7 +656,7 @@
     <string name="signin_opencode_ready">OpenCode ist bereit</string>
     <string name="signin_opencode_free">Nutzt die kostenlosen Modelle von OpenCode. Wähle in jedem Chat oben ein Modell aus oder verbinde einen eigenen Anbieter.</string>
     <string name="signin_opencode_connected">Verbunden: %1$s. Die kostenlosen Modelle von OpenCode bleiben ebenfalls verfügbar.</string>
-    <string name="signin_opencode_connect_note">Beim Verbinden eines Anbieters öffnet sich Buddys Terminal mit %1$s: Wähle einen Anbieter und folge den Schritten. Um später einen zu entfernen, führe dort %2$s aus.</string>
+    <string name="signin_opencode_connect_note">Beim Verbinden eines Anbieters öffnet sich Voiceos Terminal mit %1$s: Wähle einen Anbieter und folge den Schritten. Um später einen zu entfernen, führe dort %2$s aus.</string>
     <string name="signin_connect_provider">Anbieter verbinden</string>
     <string name="signin_version">%1$s %2$s.</string>
     <string name="signin_version_old_opencode">OpenCode %1$s. OpenCode 2 ist da: Aktualisiere, um weiterhin neue Versionen zu bekommen. Deine verbundenen Anbieter bleiben erhalten.</string>
@@ -674,7 +674,7 @@
     <string name="account_tagline_agy">Nutzt dein Google-Konto</string>
     <string name="account_tagline_grok">Nutzt dein Grok-Konto</string>
     <string name="agent_tag_free">kostenlos · begrenzt</string>
-    <string name="account_setting_up_linux">Buddys Linux wird eingerichtet…</string>
+    <string name="account_setting_up_linux">Voiceos Linux wird eingerichtet…</string>
     <string name="account_installing_tools">Tools werden installiert…</string>
     <string name="account_downloading">%1$s wird heruntergeladen…</string>
     <string name="account_check_failed">%1$s konnte nicht geprüft werden: %2$s</string>
@@ -734,8 +734,8 @@
     <string name="codex_pair_failed">Kopplungscode nicht erhalten: %1$s</string>
     <string name="codex_keeps_stopping">Die Sitzung mit Codex bricht immer wieder ab: %1$s</string>
     <string name="ssh_keeps_stopping">Der SSH-Server stoppt immer wieder: %1$s</string>
-    <string name="ssh_key_added">Fertig. Um Buddys Linux aus Termux zu öffnen, gib ssh buddy ein.</string>
-    <string name="ssh_code_expired">Dieser Befehl wurde schon benutzt oder ist älter als 10 Minuten. Kopiere ihn erneut in Buddys Einstellungen.</string>
+    <string name="ssh_key_added">Fertig. Um Voiceos Linux aus Termux zu öffnen, gib ssh buddy ein.</string>
+    <string name="ssh_code_expired">Dieser Befehl wurde schon benutzt oder ist älter als 10 Minuten. Kopiere ihn erneut in Voiceos Einstellungen.</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
 
@@ -748,12 +748,12 @@
     <string name="settings_bubble_sub">Bubble anzeigen, was ein Tipp darauf tut, Größe des Panels</string>
     <string name="settings_voice_sub">Spracheingabe und -ausgabe, Sprachen, Live-Stimme, Antworten vorlesen</string>
     <string name="settings_safety">Sicherheit und Freigaben</string>
-    <string name="settings_safety_sub">App-Berechtigungen, Benachrichtigungsregeln, Linux-Tools, Buddys eigene Bildschirme</string>
+    <string name="settings_safety_sub">App-Berechtigungen, Benachrichtigungsregeln, Linux-Tools, Voiceos eigene Bildschirme</string>
     <string name="settings_background">Hintergrund und Automatisierung</string>
     <string name="settings_background_sub">Hintergrundmodus, geplante Aufgaben, Hintergrund-Browser</string>
     <string name="settings_tools">Tools und Verbindungen</string>
     <string name="settings_tools_sub">MCP-Server, Skills, Telefon-Tools für andere Terminals, Remote Control, SSH</string>
-    <string name="settings_appearance_sub">Hell oder dunkel, Akzentfarbe, Oberfläche, Buddys Aussehen</string>
+    <string name="settings_appearance_sub">Hell oder dunkel, Akzentfarbe, Oberfläche, Voiceos Aussehen</string>
     <string name="settings_about">Backup und Info</string>
     <string name="settings_about_sub">Backup und Umzug, Speicher, Updates, Anleitung, Voiceo prüfen</string>
 
@@ -797,10 +797,10 @@
     <string name="setup_accent">Akzentfarbe</string>
     <string name="setup_surface">Hintergrund</string>
     <string name="setup_surface_note">Warm ist der ursprüngliche Farbton von Voiceo. Schwarz (echtes Schwarz) gilt nur im dunklen Modus.</string>
-    <string name="setup_face">Buddys Aussehen</string>
+    <string name="setup_face">Voiceos Aussehen</string>
     <string name="setup_face_buddy">Original</string>
     <string name="setup_face_picture">Eigenes Bild</string>
-    <string name="setup_face_note">Am besten passt ein PNG oder WebP mit transparentem Hintergrund. Es erscheint auf der Bubble und neben Buddys Antworten.</string>
+    <string name="setup_face_note">Am besten passt ein PNG oder WebP mit transparentem Hintergrund. Es erscheint auf der Bubble und neben Voiceos Antworten.</string>
     <string name="setup_face_change">Anderes Bild wählen</string>
     <string name="setup_face_unreadable">Das Bild konnte nicht gelesen werden. Versuche ein PNG oder WebP.</string>
     <string name="setup_custom_colour">Eigene Farbe</string>
@@ -808,7 +808,7 @@
     <string name="setup_thinking_open_info">Zeigt alle Gedanken des Agenten statt nur der ersten Zeilen. Tippe darauf, um sie einzuklappen.</string>
     <string name="setup_mirror">Download-Server</string>
     <string name="setup_mirror_default">Standard</string>
-    <string name="setup_mirror_info">Woher Buddys Linux, seine Pakete und die mit npm installierten Agenten (Codex, OpenCode) geladen werden. Lass es auf Standard, außer Installationen schlagen bei dir fehl oder sind sehr langsam. Mit einem anderen Server fragt Buddys Linux auch die DNS-Server deines Netzwerks.</string>
+    <string name="setup_mirror_info">Woher Voiceos Linux, seine Pakete und die mit npm installierten Agenten (Codex, OpenCode) geladen werden. Lass es auf Standard, außer Installationen schlagen bei dir fehl oder sind sehr langsam. Mit einem anderen Server fragt Voiceos Linux auch die DNS-Server deines Netzwerks.</string>
     <string name="setup_mirror_default_sub">Die eigenen Server von Alpine und npm</string>
     <string name="setup_mirror_china">Festlandchina</string>
     <string name="setup_mirror_russia">Russland</string>
@@ -836,7 +836,7 @@
 
     <!-- Settings screen: Phone tools in your own sessions (MCP server). -->
     <string name="setup_phone_tools">Smartphone-Tools in deinen eigenen Sitzungen</string>
-    <string name="setup_phone_tools_info">Buddys Smartphone-Tools sind ein normaler MCP-Server auf diesem Smartphone. Führe diesen Befehl einmal in einem Terminal auf dem Smartphone aus (zum Beispiel in Termux), dann bekommt der Agent dort die Smartphone-Tools in jeder Sitzung, auch ohne die Bubble.</string>
+    <string name="setup_phone_tools_info">Voiceos Smartphone-Tools sind ein normaler MCP-Server auf diesem Smartphone. Führe diesen Befehl einmal in einem Terminal auf dem Smartphone aus (zum Beispiel in Termux), dann bekommt der Agent dort die Smartphone-Tools in jeder Sitzung, auch ohne die Bubble.</string>
     <string name="setup_copy_command">Befehl kopieren</string>
     <string name="setup_command_copied">Kopiert. Füge ihn in dein Terminal ein.</string>
     <string name="setup_tailnet">Telefon-Tools über Tailscale</string>
@@ -845,7 +845,7 @@
     <string name="setup_tailnet_no_address">Tailscale ist auf diesem Telefon nicht verbunden, Computer erreichen es gerade nicht.</string>
     <string name="setup_tailnet_computer">Computer %1$d</string>
     <string name="setup_tailnet_pair_info">Führe das auf dem Computer mit eingeschaltetem Tailscale in einem Terminal aus. Dieses Telefon bittet dich dann um Zustimmung, und Claude Code auf dem Computer bekommt die Telefon-Tools mit einem eigenen Schlüssel.</string>
-    <string name="tools_card_pair">Den Computer „%1$s“ (Tailscale %2$s) koppeln? Er bekommt Buddys Telefon-Tools mit einem eigenen Schlüssel, den du in den Einstellungen entfernen kannst.</string>
+    <string name="tools_card_pair">Den Computer „%1$s“ (Tailscale %2$s) koppeln? Er bekommt Voiceos Telefon-Tools mit einem eigenen Schlüssel, den du in den Einstellungen entfernen kannst.</string>
 
     <!-- Settings screen: Voice. -->
     <string name="setup_voice">Stimme</string>
@@ -873,7 +873,7 @@
     <string name="voice_elevenlabs_sign_in">Bei ElevenLabs anmelden</string>
     <string name="voice_elevenlabs_signed_in">Bei ElevenLabs angemeldet</string>
     <string name="voice_elevenlabs_cancel">Anmeldung abbrechen</string>
-    <string name="voice_elevenlabs_signing_in">Die Seite von ElevenLabs öffnet sich: dort bestätigen, dann zurückkommen. Der erstellte Schlüssel bleibt in Buddys verschlüsseltem Speicher.</string>
+    <string name="voice_elevenlabs_signing_in">Die Seite von ElevenLabs öffnet sich: dort bestätigen, dann zurückkommen. Der erstellte Schlüssel bleibt in Voiceos verschlüsseltem Speicher.</string>
     <string name="voice_elevenlabs_not_signed_in">Nicht bei ElevenLabs angemeldet</string>
     <string name="voice_elevenlabs_paste_key">Stattdessen Schlüssel einfügen</string>
     <string name="voice_elevenlabs_paste_info">Ein API-Schlüssel von elevenlabs.io → Developers → API keys. Voiceo bewahrt ihn verschlüsselt auf, außer Reichweite der Agenten.</string>
@@ -912,9 +912,9 @@
     <string name="setup_codex_active">läuft · „localhost“ in ChatGPT</string>
     <string name="setup_codex_pair">Gerät koppeln</string>
     <string name="setup_ssh">SSH aus Termux</string>
-    <string name="setup_ssh_info">Nutze Buddys Linux aus Termux, über SSH. Verbinden können sich nur Apps auf diesem Smartphone, und nur mit einem Schlüssel.</string>
+    <string name="setup_ssh_info">Nutze Voiceos Linux aus Termux, über SSH. Verbinden können sich nur Apps auf diesem Smartphone, und nur mit einem Schlüssel.</string>
     <string name="setup_ssh_active">läuft · Port %1$d</string>
-    <string name="setup_ssh_how">Kopiere diesen Befehl und führe ihn einmal in Termux aus, innerhalb von 10 Minuten. Danach öffnest du Buddys Linux, indem du in Termux ssh buddy eingibst.</string>
+    <string name="setup_ssh_how">Kopiere diesen Befehl und führe ihn einmal in Termux aus, innerhalb von 10 Minuten. Danach öffnest du Voiceos Linux, indem du in Termux ssh buddy eingibst.</string>
 
     <!-- Settings screen: chats left over from when Buddy ran its agents in Termux. -->
     <string name="setup_old_chats_title">Alte Termux-Chats entfernen</string>
@@ -926,7 +926,7 @@
         <item quantity="one">%1$d alten Chat entfernen?</item>
         <item quantity="other">%1$d alte Chats entfernen?</item>
     </plurals>
-    <string name="setup_old_chats_remove_body">Entfernt sie aus Buddys Chatliste. Das kann nicht rückgängig gemacht werden.</string>
+    <string name="setup_old_chats_remove_body">Entfernt sie aus Voiceos Chatliste. Das kann nicht rückgängig gemacht werden.</string>
     <string name="setup_remove">Entfernen</string>
     <string name="setup_removed">Entfernt.</string>
 
@@ -940,7 +940,7 @@
     <string name="setup_app_permissions_info">Wähle pro App: Bei „Frei“ arbeitet der Agent dort ohne Rückfragen; bei „Streng“ fragt Voiceo dich selbst vor Senden, Bezahlen, Löschen …</string>
     <string name="setup_dev_mode">Linux-Tools in neuen Chats</string>
     <string name="setup_dev_mode_info">Mit Linux-Tools darf der Agent Befehle ausführen, Pakete installieren und Dateien in ~/.buddy/work bearbeiten, also Apps bauen. Neue Chats starten mit dieser Einstellung; jeder Chat kann sie unter seinem Titel ändern.</string>
-    <string name="setup_agents_tap">Agenten auf Buddys Bildschirmen tippen lassen</string>
+    <string name="setup_agents_tap">Agenten auf Voiceos Bildschirmen tippen lassen</string>
     <string name="setup_agents_tap_info">Zum Testen von Voiceo mit einem Agenten (zum Beispiel Claude Code in Termux mit den Handy-Tools). Agenten können dann die Chatliste, einen Chat und diesen Einstellungsbildschirm bedienen. Alles, was bestimmt, was sie dürfen, bleibt bei dir: die Blase, Freigabekarten, Linux-Tools, Chat-Optionen und Zeitpläne sowie die Bildschirme für App-Berechtigungen, Schlüssel, Regeln, Skills, Hintergrundmodus und Backup.</string>
     <string name="setup_dev_mode_warning">Lieber ausgeschaltet lassen und Linux-Tools nur in den Chats einschalten, die sie brauchen. Sind sie an, könnte eine bösartige Nachricht oder Webseite auf dem Bildschirm versuchen, den Agenten zum Ausführen von Befehlen zu verleiten. Freigabekarten schützen weiterhin Senden, Posten, Kaufen und Löschen.</string>
 
@@ -951,7 +951,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">Alpine-Download ist beschädigt (sha256 %1$s)</string>
     <string name="linux_move_failed">Alpine konnte nicht an seinen Platz verschoben werden</string>
-    <string name="linux_install_busy">In Buddys Linux läuft noch eine andere Installation (zum Beispiel Chromium für den Hintergrund-Browser oder die Werkzeuge eines Agenten). Versuch es noch einmal, wenn sie fertig ist.</string>
+    <string name="linux_install_busy">In Voiceos Linux läuft noch eine andere Installation (zum Beispiel Chromium für den Hintergrund-Browser oder die Werkzeuge eines Agenten). Versuch es noch einmal, wenn sie fertig ist.</string>
     <string name="linux_download_failed_http">Download fehlgeschlagen: HTTP %1$d</string>
     <string name="linux_unsafe_path">Unsicherer Pfad im Archiv: %1$s</string>
     <string name="linux_symlink_failed">symlink %1$s: %2$s</string>
@@ -971,7 +971,7 @@
     <string name="terminal_session_ended_code">Sitzung beendet · Exit-Code %1$d</string>
     <string name="terminal_close">Schließen</string>
     <string name="terminal_restart">Neu starten</string>
-    <string name="terminal_needs_linux">Installiere zuerst Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot oder Pi in den Einstellungen – damit wird Buddys Linux eingerichtet.</string>
+    <string name="terminal_needs_linux">Installiere zuerst Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot oder Pi in den Einstellungen – damit wird Voiceos Linux eingerichtet.</string>
     <string name="terminal_start_failed">Terminal konnte nicht gestartet werden: %1$s</string>
     <string name="terminal_close_title">%1$s schließen?</string>
     <string name="terminal_close_running">Hier läuft noch etwas. Schließen beendet es und alles, was darin gestartet wurde.</string>
@@ -995,7 +995,7 @@
     <string name="monitor_title">Sitzungen</string>
     <string name="monitor_subtitle">Alle Sitzungen von Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot und Pi auf diesem Smartphone.</string>
     <string name="monitor_terminal_running">Eine Shell läuft · tippen, um zurückzukehren</string>
-    <string name="monitor_terminal_idle">Eine Shell in Buddys Linux</string>
+    <string name="monitor_terminal_idle">Eine Shell in Voiceos Linux</string>
     <string name="monitor_running_now">Läuft gerade</string>
     <string name="monitor_refresh">aktualisiert alle 3 s</string>
     <string name="monitor_checking">Wird geprüft…</string>
@@ -1029,7 +1029,7 @@
     <string name="perms_mode_trust">Frei</string>
     <string name="perms_mode_hard">Streng</string>
     <string name="perms_mode_smart">Smart</string>
-    <string name="perms_modes_intro">Frei: Der Agent arbeitet hier selbstständig, ohne Rückfragen.\nStreng: Deine Button-Regeln entscheiden. Senden, Bezahlen, Löschen … brauchen dein OK auf einer Karte.\nSmart: Erst die Regeln, dann prüft eine separate Prüf-KI jedes weitere Tippen anhand deiner Anfrage.\nDer Agent kann nie auf Buddys eigene Bubble, Karten oder Einstellungen tippen.</string>
+    <string name="perms_modes_intro">Frei: Der Agent arbeitet hier selbstständig, ohne Rückfragen.\nStreng: Deine Button-Regeln entscheiden. Senden, Bezahlen, Löschen … brauchen dein OK auf einer Karte.\nSmart: Erst die Regeln, dann prüft eine separate Prüf-KI jedes weitere Tippen anhand deiner Anfrage.\nDer Agent kann nie auf Voiceos eigene Bubble, Karten oder Einstellungen tippen.</string>
     <string name="perms_smart_reviewer">Smart-Prüfer</string>
     <string name="perms_reviewer_same">Wie im Chat</string>
     <string name="perms_reviewer_sign_in">Melde dich zuerst bei %1$s an (Einstellungen).</string>
@@ -1086,7 +1086,7 @@
     <string name="reviewer_timed_out">Zeitüberschreitung</string>
 
     <!-- Error when a chat can't start because Buddy's built-in Linux isn't set up yet. -->
-    <string name="helper_linux_missing">Buddys Linux ist noch nicht installiert. Öffne die Einstellungen, um es einzurichten.</string>
+    <string name="helper_linux_missing">Voiceos Linux ist noch nicht installiert. Öffne die Einstellungen, um es einzurichten.</string>
 
     <!-- Voice input (dictation): "Claude voice" and "ChatGPT voice" are the two voice input options. -->
     <string name="dictation_claude_sign_in">Melde dich in den Einstellungen bei Claude Code an, um die Claude-Spracheingabe zu nutzen.</string>
@@ -1355,11 +1355,11 @@
     <string name="check_notifications_bad">Deine Benachrichtigungsregeln brauchen ihn, und er ist aus.</string>
     <string name="check_battery">Akku-Optimierung</string>
     <string name="check_battery_bad">Für Voiceo an: Android kann es im Hintergrund beenden, und geplante Aufgaben laufen eventuell nicht.</string>
-    <string name="check_linux">Buddys Linux</string>
+    <string name="check_linux">Voiceos Linux</string>
     <string name="check_linux_ok">Startet in %1$.1f s</string>
     <string name="check_linux_bad">Startet nicht: %1$s</string>
     <string name="check_linux_missing">Noch nicht installiert. Richte es in den Einstellungen ein.</string>
-    <string name="check_helper">Buddys Helfer</string>
+    <string name="check_helper">Voiceos Helfer</string>
     <string name="check_helper_bad">Linux hat eine ältere Kopie als diese Voiceo-Version.</string>
     <string name="check_server">Server für die Telefon-Tools</string>
     <string name="check_server_bad">Antwortet nicht auf 127.0.0.1:%1$d.</string>
@@ -1402,7 +1402,7 @@
     <string name="chat_earlier_gone">Ältere Nachrichten werden nicht mehr aufbewahrt: Ein Chat behält seine letzten %1$d.</string>
     <string name="rules_recheck">Erneut prüfen</string>
     <string name="setup_help">Hilfe</string>
-    <string name="setup_help_info">Buddys Anleitung auf GitHub. Du kannst auch jeden Agenten fragen, wie Voiceo funktioniert.</string>
+    <string name="setup_help_info">Voiceos Anleitung auf GitHub. Du kannst auch jeden Agenten fragen, wie Voiceo funktioniert.</string>
     <string name="signin_api_key">Stattdessen einen API-Schlüssel nutzen</string>
     <string name="signin_api_base_bad">Gib eine Adresse ein, die mit https:// beginnt (oder http:// auf diesem Handy oder in deinem eigenen Netzwerk)</string>
     <string name="account_plan_api_key_at">Läuft über %1$s</string>
@@ -1414,7 +1414,7 @@
     <string name="skills_title">Skills</string>
     <string name="skills_row_none">Anleitungen, die alle Agenten nutzen</string>
     <string name="skills_intro">Skills sind Anleitungen, denen ein Agent bei einer bestimmten Art von Aufgabe folgt: ein Schreibstil, eine Checkliste, Schritte in einer App. Claude Code, Codex und OpenCode nutzen einen, wenn er zur Aufgabe passt oder wenn du / ins Nachrichtenfeld tippst und ihn auswählst. Sie nutzen das SKILL.md-Format, also funktionieren Skills aus Claude oder ChatGPT hier auch.</string>
-    <string name="skills_need_linux">Skills liegen in Buddys Linux: Richte zuerst einen Agenten ein.</string>
+    <string name="skills_need_linux">Skills liegen in Voiceos Linux: Richte zuerst einen Agenten ein.</string>
     <string name="skills_none">Noch keine Skills.</string>
     <string name="skills_import">Importieren</string>
     <string name="skills_write">Selbst schreiben</string>
@@ -1451,7 +1451,7 @@
     <string name="github_signed_in">Angemeldet als @%1$s</string>
     <string name="github_signed_in_info">Agenten in Chats mit Linux-Tools können git und gh mit diesem Konto nutzen.</string>
     <string name="github_sign_out_title">Von GitHub abmelden?</string>
-    <string name="github_sign_out_text">git und die GitHub CLI in Buddys Linux verlieren den Zugriff auf dein Konto.</string>
+    <string name="github_sign_out_text">git und die GitHub CLI in Voiceos Linux verlieren den Zugriff auf dein Konto.</string>
     <string name="backup_title">Sichern und umziehen</string>
     <string name="backup_row">Deine Chats und Einstellungen in einer Datei</string>
     <string name="backup_intro">Speichert deine Chats, Einstellungen, Regeln, Bilder, Skills, die Projekte der Agenten und das, was sie von jedem Gespräch behalten, in einer Datei in Downloads/Voiceo. Stell sie hier oder auf einem anderen Handy wieder her.</string>
@@ -1464,7 +1464,7 @@
     <string name="backup_restoring">Wird wiederhergestellt…</string>
     <string name="backup_made">In Downloads/Voiceo/%1$s gespeichert.</string>
     <string name="backup_restored">Wiederhergestellt. Voiceo startet jetzt neu.</string>
-    <string name="backup_restored_no_linux">Deine Chats und Einstellungen sind wiederhergestellt. Der Linux-Teil (Skills, Projekte, die Aufzeichnungen der Agenten) braucht Buddys Linux: Richte einen Agenten ein und stell dann noch mal wieder her. Voiceo startet jetzt neu.</string>
+    <string name="backup_restored_no_linux">Deine Chats und Einstellungen sind wiederhergestellt. Der Linux-Teil (Skills, Projekte, die Aufzeichnungen der Agenten) braucht Voiceos Linux: Richte einen Agenten ein und stell dann noch mal wieder her. Voiceo startet jetzt neu.</string>
     <string name="backup_failed">Hat nicht geklappt: %1$s</string>
     <string name="backup_not_one">Diese Datei ist keine Voiceo-Sicherung.</string>
     <string name="chat_incognito">Inkognito</string>
@@ -1515,7 +1515,7 @@
     <string name="mcp_import">Liste importieren</string>
     <string name="mcp_export">Liste kopieren</string>
     <string name="mcp_exported">Kopiert, ohne die Schlüssel.</string>
-    <string name="mcp_note">Diese Tools laufen außerhalb deines Handys, daher decken Buddys Freigabekarten sie nicht ab: Füge nur Server hinzu, denen du vertraust. Wenn eine Benachrichtigungsregel läuft, werden sie nicht verwendet.</string>
+    <string name="mcp_note">Diese Tools laufen außerhalb deines Handys, daher decken Voiceos Freigabekarten sie nicht ab: Füge nur Server hinzu, denen du vertraust. Wenn eine Benachrichtigungsregel läuft, werden sie nicht verwendet.</string>
     <string name="mcp_name_hint">Name (Buchstaben und Ziffern)</string>
     <string name="mcp_url_hint">Adresse (https://…/mcp)</string>
     <string name="mcp_key_hint">Schlüssel oder Token (optional)</string>
@@ -1677,7 +1677,7 @@
     <string name="onphone_source">Die Engine ist der offizielle Android-Build von llama.cpp (%s) von GitHub; die Modelle kommen von Hugging Face. Voiceo prüft jeden Download anhand seiner Prüfsumme.</string>
     <string name="onphone_service">Auf diesem Telefon</string>
     <string name="onphone_note_gemma_e2b">Von Google. Schnell auf einer Snapdragon-NPU: für einfache Anfragen in einem Schritt.</string>
-    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, trainiert, das Handy mit Buddys Lite-Werkzeugen zu bedienen: für Aufgaben in deinen Apps.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, trainiert, das Handy mit Voiceos Lite-Werkzeugen zu bedienen: für Aufgaben in deinen Apps.</string>
     <string name="onphone_note_gemma_e4b">Von Google. Größer und etwa halb so schnell wie E2B. Braucht viel freien Speicher.</string>
     <string name="onphone_note_qwen_2b">Von Alibaba. Der kleinste Download, und antwortet am schnellsten.</string>
     <string name="onphone_free_title">Arbeitsspeicher freigeben</string>
@@ -1688,7 +1688,7 @@
     <string name="onphone_untested_title">%1$s auf diesem Telefon ausprobieren?</string>
     <string name="onphone_untested_chip">Bisher nur auf Telefonen mit Snapdragon 8 Gen 3 ausprobiert. Mit dem Chip dieses Telefons startet es vielleicht nicht oder läuft langsam. Wenn du es ausprobierst, schreib uns auf GitHub, wie es lief.</string>
     <string name="onphone_untested_memory">Bisher nur auf Telefonen mit 16 GB Arbeitsspeicher ausprobiert. Mit weniger startet es vielleicht nicht oder läuft langsam. Wenn du es ausprobierst, schreib uns auf GitHub, wie es lief.</string>
-    <string name="onphone_note_qwen4">Von Alibaba. Viel größer und langsamer als die anderen, für längere Aufgaben wie das Bauen einer App. Läuft auf Buddys eigener Engine.</string>
+    <string name="onphone_note_qwen4">Von Alibaba. Viel größer und langsamer als die anderen, für längere Aufgaben wie das Bauen einer App. Läuft auf Voiceos eigener Engine.</string>
     <string name="onphone_note_qwen_4b">Von Alibaba. Größer und etwa halb so schnell wie das 2B.</string>
     <string name="hub_still_reading_phone">Arbeitet noch… Das Modell auf diesem Telefon braucht einen Moment, vor allem für die erste Antwort.</string>
     <string name="onphone_too_hot">Das Telefon ist gerade zu heiß, um ein Modell auszuführen. Lass es ein paar Minuten abkühlen und versuch es dann noch mal.</string>
@@ -1713,7 +1713,7 @@
     <string name="tool_share">Teilen</string>
     <string name="tool_share_info">Öffnet das Teilen-Menü von Android mit einem Text oder einer Datei</string>
     <string name="tool_save_to_downloads">In Downloads speichern</string>
-    <string name="tool_save_to_downloads_info">Kopiert eine Datei aus Buddys Linux in deinen Downloads-Ordner</string>
+    <string name="tool_save_to_downloads_info">Kopiert eine Datei aus Voiceos Linux in deinen Downloads-Ordner</string>
     <string name="tool_device_status">Handy-Status</string>
     <string name="tool_device_status_info">Akku, Netzwerk, Datum und Uhrzeit, freier Speicher</string>
     <string name="tool_notifications">Benachrichtigungen lesen</string>
@@ -1802,7 +1802,7 @@
     <string name="linux_file_write_failed">%1$s wurde nicht an die Linux-Tools gesendet: %2$s. Der kopierte Teil wurde entfernt.</string>
     <string name="linux_file_gone">%1$s wurde nicht an die Linux-Tools gesendet: Die Datei verschwand beim Lesen (die App, aus der sie kam, hat sie geschlossen, oder sie wurde verschoben). Der kopierte Teil wurde entfernt.</string>
     <string name="share_linux_title">Zu groß zum Anhängen</string>
-    <string name="share_linux_text">%1$s: mehr als die 25 MB, die ein Anhang haben kann. Stattdessen direkt in den Ordner dieses Chats in Buddys Linux senden? Der Agent bekommt den Pfad, für Tools wie unzip.</string>
+    <string name="share_linux_text">%1$s: mehr als die 25 MB, die ein Anhang haben kann. Stattdessen direkt in den Ordner dieses Chats in Voiceos Linux senden? Der Agent bekommt den Pfad, für Tools wie unzip.</string>
     <string name="share_linux_send">An Linux senden</string>
     <string name="chat_linux_files_keep">An die Linux-Tools gesendete Dateien nach dem Chat behalten</string>
     <string name="chat_linux_files_keep_info">Wird der Chat gelöscht, wandern sie nach ~/.buddy/work/incoming, statt mit ihm zu verschwinden</string>
@@ -1840,7 +1840,7 @@
     <string name="computers_title">Computer, auf denen Agenten arbeiten können</string>
     <string name="computers_intro">Agenten führen Befehle auf deinen eigenen Computern über SSH aus, so wie du es in einem Terminal tun würdest. Die Befehle erscheinen zuerst auf einer Karte.</string>
     <string name="computers_mode_each">Fragt vor jedem Befehl</string>
-    <string name="computers_remove_text">Agenten erreichen ihn nicht mehr. Buddys Schlüssel bleibt in seiner authorized_keys, bis du ihn dort entfernst.</string>
+    <string name="computers_remove_text">Agenten erreichen ihn nicht mehr. Voiceos Schlüssel bleibt in seiner authorized_keys, bis du ihn dort entfernst.</string>
     <string name="computers_add">Computer hinzufügen</string>
     <string name="computers_need_linux">Zum Hinzufügen eines Computers braucht Voiceo seine Linux-Tools: Installiere sie zuerst in den Einstellungen.</string>
     <string name="computers_name">Name</string>
@@ -1849,7 +1849,7 @@
     <string name="computers_user">Benutzer auf diesem Computer</string>
     <string name="computers_port">SSH-Port</string>
     <string name="computers_key_info">Füge diese Zeile in ~/.ssh/authorized_keys des Computers ein (unter Windows: OpenSSH Server einschalten, dann dieselbe Datei in deinem Benutzerordner, oder administrators_authorized_keys für ein Administratorkonto):</string>
-    <string name="computers_key_making">Buddys Schlüssel wird erstellt…</string>
+    <string name="computers_key_making">Voiceos Schlüssel wird erstellt…</string>
     <string name="computers_key_failed">Voiceo konnte seinen Schlüssel nicht erstellen: %1$s</string>
     <string name="computers_copy_key">Schlüssel kopieren</string>
     <string name="computers_key_copied">Schlüssel kopiert</string>
@@ -1871,7 +1871,7 @@
     <string name="cmd_sheet_ended">Dieser Chat arbeitet gerade nicht.</string>
     <string name="cmd_sheet_processes">Läuft unter %1$s</string>
     <string name="cmd_sheet_loading">Sehe nach…</string>
-    <string name="cmd_sheet_no_agent">%1$s läuft gerade nicht in Buddys Linux.</string>
+    <string name="cmd_sheet_no_agent">%1$s läuft gerade nicht in Voiceos Linux.</string>
     <string name="cmd_sheet_none">Unter %1$s läuft gerade nichts.</string>
     <string name="cmd_sheet_proc_line">pid %1$d · Laufzeit %2$s · CPU %3$s</string>
     <string name="cmd_sheet_proc_line_idle">pid %1$d · Laufzeit %2$s</string>
@@ -1921,9 +1921,9 @@
     <!-- Copilot and Pi as agents: setup, sign-in, account and model strings. -->
     <string name="onboarding_brain_copilot">Nutzt dein GitHub-Copilot-Abo (Copilot Free geht auch).</string>
     <string name="onboarding_agent_sign_in_copilot">Melde dich mit deinem GitHub-Konto an: Voiceo zeigt einen Code, du gibst ihn auf der Seite von GitHub ein und Voiceo erledigt den Rest von selbst.</string>
-    <string name="onboarding_agent_download_copilot">Lädt einmalig etwa 230 MB herunter (Buddys Linux, Node.js und GitHub Copilot CLI).</string>
+    <string name="onboarding_agent_download_copilot">Lädt einmalig etwa 230 MB herunter (Voiceos Linux, Node.js und GitHub Copilot CLI).</string>
     <string name="signin_install_sub_copilot">Führt GitHub Copilot CLI in Voiceo aus – mit deinem GitHub-Copilot-Abo (Copilot Free geht auch).</string>
-    <string name="signin_install_size_copilot">Lädt einmalig etwa 230 MB herunter: Buddys Linux, Node.js und GitHub Copilot CLI. Installiert belegt es etwa 300 MB. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_copilot">Lädt einmalig etwa 230 MB herunter: Voiceos Linux, Node.js und GitHub Copilot CLI. Installiert belegt es etwa 300 MB. Nutze am besten WLAN.</string>
     <string name="signin_title_github">Bei GitHub anmelden</string>
     <string name="signin_sub_copilot">Nutze das GitHub-Konto, mit dem du Copilot hast. Voiceo zeigt einen Code; gib ihn auf der Seite von GitHub ein und Voiceo erledigt den Rest von selbst.</string>
     <string name="signin_with_github">Mit GitHub anmelden</string>
@@ -1935,9 +1935,9 @@
     <string name="setup_step_signin_copilot">Mit deinem GitHub-Konto. Voiceo zeigt einen Code, den du auf der Seite von GitHub eingibst, und erledigt dann den Rest von selbst.</string>
     <string name="onboarding_brain_pi">Nutzt dein Claude-, ChatGPT- oder GitHub-Copilot-Abo oder einen API-Schlüssel, den du im eigenen Bildschirm von Pi verbindest.</string>
     <string name="onboarding_agent_sign_in_pi">Verbinde einen Anbieter im eigenen Bildschirm von Pi: Gib dort /login ein und wähle dein Abo oder einen API-Schlüssel.</string>
-    <string name="onboarding_agent_download_pi">Lädt einmalig etwa 80 MB herunter (Buddys Linux, Node.js und Pi).</string>
+    <string name="onboarding_agent_download_pi">Lädt einmalig etwa 80 MB herunter (Voiceos Linux, Node.js und Pi).</string>
     <string name="signin_install_sub_pi">Führt Pi in Voiceo aus – mit einem Anbieter, den du verbindest: deinem Claude-, ChatGPT- oder GitHub-Copilot-Abo oder einem API-Schlüssel.</string>
-    <string name="signin_install_size_pi">Lädt einmalig etwa 80 MB herunter: Buddys Linux, Node.js und Pi. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_pi">Lädt einmalig etwa 80 MB herunter: Voiceos Linux, Node.js und Pi. Nutze am besten WLAN.</string>
     <string name="signin_pi_ready">Pi ist bereit</string>
     <string name="signin_pi_connected">Verbunden: %1$s. Wähle in jedem Chat oben ein Modell aus.</string>
     <string name="signin_pi_connect_title">Anbieter verbinden</string>
@@ -2028,7 +2028,7 @@
     <string name="conn_or_choice_info">Meldest du dich an, erstellt OpenRouter einen eigenen Schlüssel für Voiceo: nichts zu kopieren. Oder füge einen Schlüssel ein, den du auf OpenRouter erstellt hast.</string>
     <string name="conn_or_sign_in">Mit OpenRouter anmelden</string>
     <string name="conn_or_paste">Schlüssel einfügen</string>
-    <string name="conn_or_needs_service_title">Buddys Dienst ist aus</string>
+    <string name="conn_or_needs_service_title">Voiceos Dienst ist aus</string>
     <string name="conn_or_busy">Schlüssel wird von OpenRouter geholt…</string>
     <string name="conn_or_page_done">Du kannst zu Voiceo zurückgehen.</string>
     <string name="conn_or_page_expired">Diese Anmeldung ist abgelaufen oder wurde schon benutzt. Starte in Voiceo neu.</string>
@@ -2051,8 +2051,8 @@
     <string name="conn_check_tools">Es kann ein Tool aufrufen, also das Telefon bedienen</string>
     <string name="conn_check_tools_failed">Es hat auf Anfrage kein Tool aufgerufen</string>
     <string name="conn_no_tools_warning">%1$s hat geantwortet, konnte aber beim Test von Voiceo kein Tool aufrufen. So kann es das Telefon nicht bedienen.</string>
-    <string name="conn_check_fits">Buddys Tools und Anweisungen (etwa %1$s Tokens) passen in sein Gedächtnis von %2$s. Der eigene Prompt des Agenten kommt noch dazu.</string>
-    <string name="conn_check_fits_not">Schon Buddys Tools und Anweisungen allein (etwa %1$s Tokens) passen nicht in sein Gedächtnis von %2$s.</string>
+    <string name="conn_check_fits">Voiceos Tools und Anweisungen (etwa %1$s Tokens) passen in sein Gedächtnis von %2$s. Der eigene Prompt des Agenten kommt noch dazu.</string>
+    <string name="conn_check_fits_not">Schon Voiceos Tools und Anweisungen allein (etwa %1$s Tokens) passen nicht in sein Gedächtnis von %2$s.</string>
     <string name="conn_check_no_model">Es listet kein Modell zum Prüfen.</string>
     <string name="conn_check_no_call">Es hat mit Worten geantwortet, statt das Tool aufzurufen.</string>
     <string name="conn_checked_how">%1$s, gefragt wie von %2$s, %3$s</string>
@@ -2107,7 +2107,7 @@
     <string name="conn_fact_opencode_account">Kein Konto und keine Anmeldung: Sie funktionieren, sobald OpenCode installiert ist.</string>
     <string name="conn_fact_opencode_privacy">Einige der kostenlosen Modelle speichern, was du sendest, und nutzen es zur Verbesserung des Modells. Welche, steht auf der Zen-Seite von OpenCode.</string>
     <string name="conn_agy_free">Kostenloses Abo von Antigravity</string>
-    <string name="conn_fact_agy_get">Googles $0-Abo, mit einem Kontingent, das sich jede Woche auffüllt. Bei Buddys eigener Nutzung war nach etwa 300 Anfragen Schluss, und etwa eine Woche später ging es wieder. Google legt das Kontingent fest und kann es ändern.</string>
+    <string name="conn_fact_agy_get">Googles $0-Abo, mit einem Kontingent, das sich jede Woche auffüllt. Bei Voiceos eigener Nutzung war nach etwa 300 Anfragen Schluss, und etwa eine Woche später ging es wieder. Google legt das Kontingent fest und kann es ändern.</string>
     <string name="conn_fact_agy_account">Du meldest dich mit einem Google-Konto an.</string>
     <string name="conn_fact_agy_privacy">Google nutzt, was du sendest, um seine Produkte zu verbessern, und Menschen bei Google können es lesen. Sende nichts Vertrauliches.</string>
     <string name="conn_fact_or_get">Modelle, deren Name auf „:free“ endet: 50 Anfragen pro Tag, 20 pro Minute. 1000 pro Tag, sobald das Konto 10 Credits gekauft hat.</string>
@@ -2148,10 +2148,10 @@
     <string name="conn_servers_add">Server hinzufügen</string>
     <!-- Files (2.4.0): the browser of Buddy's Linux (Projects and a chat's own folders), its rows in Settings and in a chat's options. -->
     <string name="files_title">Dateien</string>
-    <string name="files_row_info">Was in Buddys Linux liegt: Dateien jeder Größe hochladen, öffnen, teilen oder löschen</string>
-    <string name="chat_files_row">Projekte und die Dateien dieses Chats in Buddys Linux</string>
+    <string name="files_row_info">Was in Voiceos Linux liegt: Dateien jeder Größe hochladen, öffnen, teilen oder löschen</string>
+    <string name="chat_files_row">Projekte und die Dateien dieses Chats in Voiceos Linux</string>
     <string name="chat_files_row_size">Projekte und die Dateien dieses Chats · %1$s an diesen Chat gesendet</string>
-    <string name="files_intro">Was in Buddys Linux liegt, wo Agenten mit Linux-Tools arbeiten. Lade für sie eine Datei in einen Ordner hoch oder hol heraus, was sie erstellt haben.</string>
+    <string name="files_intro">Was in Voiceos Linux liegt, wo Agenten mit Linux-Tools arbeiten. Lade für sie eine Datei in einen Ordner hoch oder hol heraus, was sie erstellt haben.</string>
     <string name="files_projects">Arbeitsbereich</string>
     <string name="files_projects_info">Der Arbeitsbereich der Agenten, ein Ordner pro Projekt</string>
     <string name="files_projects_shared_info">Dieser Chat arbeitet hier, wie jeder Chat ohne Projektordner</string>
@@ -2202,7 +2202,7 @@
     <string name="files_show_more">Mehr anzeigen (noch %1$d)</string>
     <string name="files_list_failed">Dieser Ordner kann nicht angezeigt werden: %1$s</string>
     <string name="files_link">Verknüpfung mit %1$s</string>
-    <string name="files_link_info">Eine Verknüpfung, die in Buddys Linux angelegt wurde. Voiceo öffnet Verknüpfungen hier nie und folgt ihnen nicht: Ihr Ziel kann außerhalb dieser Ordner liegen.</string>
+    <string name="files_link_info">Eine Verknüpfung, die in Voiceos Linux angelegt wurde. Voiceo öffnet Verknüpfungen hier nie und folgt ihnen nicht: Ihr Ziel kann außerhalb dieser Ordner liegen.</string>
     <string name="files_open">Öffnen</string>
     <string name="files_share">Teilen</string>
     <string name="files_save">In Downloads speichern</string>
@@ -2312,7 +2312,7 @@
     <string name="team_card_change">Team ändern?</string>
     <string name="hub_tool_team_start">Team wird vorgeschlagen</string>
     <string name="tool_team_start">Team starten</string>
-    <string name="tool_team_start_info">Der Agent des Chats öffnet Buddys Team-Einrichtung mit dem, was du verlangt hast; das Team startet, wenn du dort auf „Team starten“ tippst</string>
+    <string name="tool_team_start_info">Der Agent des Chats öffnet Voiceos Team-Einrichtung mit dem, was du verlangt hast; das Team startet, wenn du dort auf „Team starten“ tippst</string>
     <string name="team_card_add">%1$s mit %2$s hinzufügen</string>
     <string name="team_card_remove">%1$s entfernen</string>
     <string name="team_note_renamed">%1$s heißt jetzt %2$s</string>
@@ -2380,7 +2380,7 @@
     <string name="go_key_add">OpenCode-Go-Schlüssel hinzufügen</string>
     <string name="go_key_change">OpenCode-Go-Schlüssel ändern</string>
     <string name="go_key_title">OpenCode-Go-Schlüssel</string>
-    <string name="go_key_info">Füge den API-Schlüssel aus deiner OpenCode Console ein. Voiceo gibt ihn an OpenCode, das ihn in Buddys Linux speichert: Die Go-Modelle funktionieren nur über OpenCode selbst. Voiceo behält keine Kopie, und Backups lassen ihn weg.</string>
+    <string name="go_key_info">Füge den API-Schlüssel aus deiner OpenCode Console ein. Voiceo gibt ihn an OpenCode, das ihn in Voiceos Linux speichert: Die Go-Modelle funktionieren nur über OpenCode selbst. Voiceo behält keine Kopie, und Backups lassen ihn weg.</string>
     <string name="go_key_hint">Dein OpenCode-Schlüssel</string>
     <string name="go_key_wrong">Das sieht nicht nach einem Schlüssel aus.</string>
     <string name="go_key_saving">Schlüssel wird an OpenCode übergeben…</string>
@@ -2421,7 +2421,7 @@
     <string name="storage_caches">Download-Caches</string>
     <string name="storage_caches_info">Downloads von npm, pip und Gradle. Sie werden bei Bedarf neu geladen.</string>
     <string name="storage_tmp">Temporäre Linux-Dateien</string>
-    <string name="storage_tmp_info">/tmp in Buddys Linux</string>
+    <string name="storage_tmp_info">/tmp in Voiceos Linux</string>
     <string name="storage_steps">Schrittbilder</string>
     <string name="storage_steps_info">Was „Schritte ansehen“ zeigt, für die letzten 3 Läufe jedes Chats</string>
     <string name="storage_backups">Backups</string>
@@ -2433,7 +2433,7 @@
     <string name="storage_backup_delete">Dieses Backup löschen?</string>
     <string name="storage_projects_info">Projekte und die eigenen Ordner der Chats</string>
     <string name="storage_agent_info">Programm, Einstellungen und Unterhaltungen</string>
-    <string name="storage_rest">Buddys Linux und der Rest</string>
+    <string name="storage_rest">Voiceos Linux und der Rest</string>
     <string name="storage_rest_info">Die App, ihr Linux, Einstellungen und alles, was oben fehlt. Wird hier nicht gelöscht.</string>
     <string name="storage_open">Öffnen</string>
     <string name="storage_clear">Leeren</string>
@@ -2584,12 +2584,12 @@
     <string name="onboarding_brain_muse">Nutzt dein Meta-Konto oder einen Meta-API-Schlüssel.</string>
     <string name="onboarding_agent_sign_in_vibe">Melde dich mit deinem Mistral-Konto an oder füge einen Mistral-API-Schlüssel ein.</string>
     <string name="onboarding_agent_sign_in_muse">Melde dich mit deinem Meta-Konto an: Dein Browser öffnet sich; bestätige dort den Code und Voiceo kommt von selbst zurück. Ein Meta-API-Schlüssel geht auch.</string>
-    <string name="onboarding_agent_download_vibe">Lädt einmalig etwa 180 MB herunter (Buddys Linux, Python und Mistral Vibe).</string>
-    <string name="onboarding_agent_download_muse">Lädt einmalig etwa 480 MB herunter (Buddys Linux und Muse Code von Meta).</string>
+    <string name="onboarding_agent_download_vibe">Lädt einmalig etwa 180 MB herunter (Voiceos Linux, Python und Mistral Vibe).</string>
+    <string name="onboarding_agent_download_muse">Lädt einmalig etwa 480 MB herunter (Voiceos Linux und Muse Code von Meta).</string>
     <string name="signin_install_sub_vibe">Führt Mistral Vibe in Voiceo mit deinem Mistral-API-Schlüssel aus (der kostenlose Plan von Mistral geht auch).</string>
     <string name="signin_install_sub_muse">Führt Muse Code von Meta in Voiceo mit deinem Meta-Konto oder einem Meta-API-Schlüssel aus.</string>
-    <string name="signin_install_size_vibe">Lädt einmalig etwa 180 MB herunter: Buddys Linux, Python und Mistral Vibe. Installiert belegt es etwa 600 MB. Nutze am besten WLAN.</string>
-    <string name="signin_install_size_muse">Lädt einmalig etwa 480 MB herunter: Buddys Linux und Muse Code von Meta. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_vibe">Lädt einmalig etwa 180 MB herunter: Voiceos Linux, Python und Mistral Vibe. Installiert belegt es etwa 600 MB. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_muse">Lädt einmalig etwa 480 MB herunter: Voiceos Linux und Muse Code von Meta. Nutze am besten WLAN.</string>
     <string name="signin_title_vibe">Bei Mistral Vibe anmelden</string>
     <string name="signin_sub_vibe">Mit deinem Mistral-Konto: Der Browser öffnet sich, du meldest dich an, und Voiceo holt sich selbst einen API-Schlüssel für Vibe. Oder füge einen selbst erstellten Schlüssel ein. Mistrals kostenloser Tarif geht auch.</string>
     <string name="signin_remote_vibe">Öffne den Link unten auf einem beliebigen Gerät und melde dich bei deinem Mistral-Konto an. Voiceo erledigt den Rest von selbst.</string>
@@ -2602,8 +2602,8 @@
     <string name="signin_remote_muse">Öffne auf einem beliebigen Gerät den Link unten, melde dich bei deinem Meta-Konto an und bestätige den Code. Voiceo erledigt den Rest von selbst.</string>
     <string name="signin_key_title_vibe">Mistral-API-Schlüssel</string>
     <string name="signin_key_title_muse">Meta-API-Schlüssel</string>
-    <string name="signin_key_info_vibe">Erstelle einen Schlüssel auf der Seite, die „Schlüssel holen“ öffnet, kopiere ihn und füge ihn hier ein. Er bleibt in Buddys Linux, in Vibes eigener Datei (~/.vibe/.env).</string>
-    <string name="signin_key_info_muse">Erstelle einen Schlüssel auf der Seite, die „Schlüssel holen“ öffnet (dev.meta.ai), kopiere ihn und füge ihn hier ein. Muse Code speichert ihn in Buddys Linux (~/.config/muse/auth.json).</string>
+    <string name="signin_key_info_vibe">Erstelle einen Schlüssel auf der Seite, die „Schlüssel holen“ öffnet, kopiere ihn und füge ihn hier ein. Er bleibt in Voiceos Linux, in Vibes eigener Datei (~/.vibe/.env).</string>
+    <string name="signin_key_info_muse">Erstelle einen Schlüssel auf der Seite, die „Schlüssel holen“ öffnet (dev.meta.ai), kopiere ihn und füge ihn hier ein. Muse Code speichert ihn in Voiceos Linux (~/.config/muse/auth.json).</string>
     <string name="signin_key_get">Schlüssel holen</string>
     <string name="signin_key_hint">Schlüssel einfügen</string>
     <string name="signin_key_wrong">Das sieht nicht nach einem Schlüssel aus. Füge den ganzen Schlüssel ohne Leerzeichen ein.</string>
@@ -2635,9 +2635,9 @@
     <string name="setup_step_install_hermes">Voiceo lädt sein eigenes kleines Linux und %1$s herunter (etwa 210 MB mit Python).</string>
     <string name="onboarding_brain_hermes">Nutzt dein ChatGPT- oder Claude-Abo oder einen API-Schlüssel. Es merkt sich, was es lernt, und macht sich eigene Skills.</string>
     <string name="onboarding_agent_sign_in_hermes">Melde dich mit deinem ChatGPT- oder Claude-Abo an, oder verbinde einen anderen Anbieter oder einen API-Schlüssel.</string>
-    <string name="onboarding_agent_download_hermes">Lädt einmalig etwa 210 MB herunter (Buddys Linux, Python und Hermes).</string>
+    <string name="onboarding_agent_download_hermes">Lädt einmalig etwa 210 MB herunter (Voiceos Linux, Python und Hermes).</string>
     <string name="signin_install_sub_hermes">Führt Hermes in Voiceo mit einem Anbieter aus, den du verbindest: dein ChatGPT- oder Claude-Abo oder ein API-Schlüssel.</string>
-    <string name="signin_install_size_hermes">Lädt einmalig etwa 210 MB herunter: Buddys Linux, Python und Hermes. Installiert belegt es etwa 450 MB, und die Installation dauert einige Minuten. Nutze am besten WLAN.</string>
+    <string name="signin_install_size_hermes">Lädt einmalig etwa 210 MB herunter: Voiceos Linux, Python und Hermes. Installiert belegt es etwa 450 MB, und die Installation dauert einige Minuten. Nutze am besten WLAN.</string>
     <string name="signin_hermes_ready">Hermes ist bereit</string>
     <string name="signin_hermes_connect_text">Hermes hat keine eigenen Modelle. Melde dich mit deinem ChatGPT- oder Claude-Abo an, oder verbinde einen API-Schlüssel oder einen anderen Anbieter, und Hermes nutzt ihn.</string>
     <string name="signin_hermes_other">Anderer Anbieter (Einrichtung in Hermes selbst)</string>
