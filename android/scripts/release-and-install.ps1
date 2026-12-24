@@ -26,8 +26,12 @@ function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 
 # Netzbefehle (GitHub) koennen kurz ausfallen (DNS): bis zu 5 Versuche.
 function Invoke-Net([scriptblock]$cmd) {
+    $result = ""
     for ($i = 1; $i -le 5; $i++) {
-        $result = & $cmd 2>&1
+        # Fehlerausgabe nativer Programme nicht als Abbruch werten, nur den Exit-Code pruefen
+        $old = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try { $result = (& $cmd 2>&1 | Out-String) } finally { $ErrorActionPreference = $old }
         if ($LASTEXITCODE -eq 0) { return $result }
         Write-Host "Netz-Versuch $i fehlgeschlagen, neuer Versuch in 5 s ..." -ForegroundColor Yellow
         Start-Sleep -Seconds 5
