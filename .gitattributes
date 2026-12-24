@@ -1,0 +1,3 @@
+# run inside Linux (CI, the phone): line endings as upstream (LF), on every system
+android/buddy/** -text
+android/native/** -text

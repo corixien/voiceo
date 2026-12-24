@@ -1,0 +1,8 @@
+Voiceo
+
+The Android app includes Buddy (https://github.com/ghorbelhamdi/buddy-android, version 3.0.0, commit e064944),
+Copyright ghorbelhamdi, licensed under the Apache License 2.0 (android/buddy/LICENSE). The files under
+android/buddy/ and android/native/ come from that project; Voiceo changed them (names, mascot, dictation engine).
+
+Third-party code shipped with it keeps its own licence; see the files under
+android/buddy/src/main/assets/third_party/ (among them PRoot, GPL-2.0).
