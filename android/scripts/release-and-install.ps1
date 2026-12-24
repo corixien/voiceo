@@ -53,19 +53,27 @@ foreach ($need in "VOICEO_KEYSTORE_B64", "VOICEO_KEYSTORE_PASSWORD", "VOICEO_KEY
 
 Invoke-Net { git fetch -q origin } | Out-Null
 $remoteTag = Invoke-Net { git ls-remote --tags origin "refs/tags/$Tag" }
-if ($remoteTag) { throw "Tag $Tag existiert schon. Andere Version waehlen (-Version)." }
+$tagExists = [bool]$remoteTag
 if ((git status --porcelain).Count -gt 0) { throw "Arbeitskopie nicht sauber. Erst committen oder aufraeumen." }
 $head = git rev-parse HEAD
-$remote = git rev-parse origin/main
+$remote = (git rev-parse origin/main).Trim()
 if ($head -ne $remote) { throw "Lokales main ist nicht auf origin/main. Erst 'git merge --ff-only origin/main'." }
 
 Step "Tag $Tag auf origin/main setzen und pushen (startet den Release-Build)"
-git tag $Tag origin/main
-Invoke-Net { git push -q origin $Tag } | Out-Null
+if ($tagExists) {
+    # Tag schon vorhanden: nur weiter, wenn er auf denselben Stand zeigt wie origin/main
+    $tagSha = (($remoteTag -split "\s+")[0])
+    if ($tagSha -ne $remote) { throw "Tag $Tag existiert und zeigt auf einen anderen Stand. Andere Version waehlen (-Version)." }
+    Write-Host "Tag $Tag existiert schon auf origin/main, wird wiederverwendet."
+} else {
+    git tag $Tag origin/main
+    Invoke-Net { git push -q origin $Tag } | Out-Null
+}
 
 Step "Build abwarten"
 Start-Sleep -Seconds 15
-$runId = gh run list -R $Repo --workflow android-release.yml --limit 5 --json databaseId,headBranch -q ".[] | select(.headBranch==`"$Tag`") | .databaseId" | Select-Object -First 1
+$runs = (Invoke-Net { gh run list -R $Repo --workflow android-release.yml --limit 20 --json databaseId,headBranch }) | ConvertFrom-Json
+$runId = ($runs | Where-Object { $_.headBranch -eq $Tag } | Select-Object -First 1).databaseId
 if (-not $runId) { throw "Kein Build-Lauf fuer $Tag gefunden." }
 gh run watch $runId -R $Repo --exit-status
 if ($LASTEXITCODE -ne 0) { throw "Build fehlgeschlagen: gh run view $runId -R $Repo --log-failed" }
