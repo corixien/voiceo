@@ -99,7 +99,7 @@ if ($SkipPhone) { Write-Host "`n-SkipPhone: nicht auf dem Handy installiert."; r
 
 Step "Auf dem Handy installieren ($Serial)"
 $devices = & $Adb devices 2>$null
-if ($devices -notmatch "$Serial\s+device") { throw "Handy $Serial nicht verbunden (adb devices)." }
+if (($devices | Out-String) -notmatch "$Serial\s+device") { throw "Handy $Serial nicht verbunden (adb devices)." }
 $out = & $Adb -s $Serial install -r $apk 2>&1 | Out-String
 if ($out -match "Success") {
     Write-Host "Installiert."
