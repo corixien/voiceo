@@ -358,4 +358,5 @@ html.android .row.col > .top { flex-direction: column; align-items: stretch; gap
 html.android .row.col > .top .r { max-width: none; flex: none; justify-content: flex-start; flex-wrap: wrap; }
 html.android .row.col > .top .l { flex: none; }
 html.android .row select, html.android .row .cselect { max-width: 100%; }
-
+html.android .row:has(> .l + .sel) { flex-direction: column; align-items: stretch; gap: 10px; }
+html.android .row > .sel { width: 100%; max-width: none; flex: none; }
