@@ -21,8 +21,6 @@
   const H = 220;
   const BW = 236, BH = 62, BR = 22, GAP = 16;
   const BARS = 17, BAR_W = 4, BAR_GAP = 5, BAR_MAX = 38, BAR_MIN = 4;
-  const SPIN = Math.PI * 2.6;                        // the bubble turns about 1.3 times while it comes out of the hole
-  const ORBIT = 58;                                  // radius (css px) of the swirl around the hole
   const FILL = "#2B2A28", EDGE = "rgba(255,255,255,0.09)", ORANGE = "#E27B58", TEXT = "#ECEAE2";
 
   const canvas = document.getElementById("c");
@@ -84,6 +82,35 @@
     }
   }
 
+  // bubble outline as points on a rounded rectangle. The top points lead the suction, the bottom ones trail.
+  const BLOB_N = 60;
+  const BLOB_UV = Array.from({ length: BLOB_N }, (_, i) => {
+    const a = (i / BLOB_N) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+    return [Math.sign(c) * Math.pow(Math.abs(c), 0.3), Math.sign(sn) * Math.pow(Math.abs(sn), 0.3)];
+  });
+  function blobPoints(s, hx, hy, restCy) {
+    return BLOB_UV.map(([u, v]) => {
+      const rx = hx + u * BW / 2, ry = restCy + v * BH / 2;   // at rest
+      const tx = hx + u * cr, ty = hy + v * cr;               // inside the hole
+      const lead = 1 + 0.9 * (-v);                             // top first, bottom trails: the shape stretches
+      let e = Math.min(1, s * lead);
+      e = e * e * (3 - 2 * e);
+      let x = lerp(rx, tx, e), y = lerp(ry, ty, e);
+      x += (hx - x) * 0.18 * Math.sin(Math.PI * e) * (1 - Math.abs(u)); // the sides curve towards the hole
+      return [x, y];
+    });
+  }
+  function blobPath(pts) {
+    const n = pts.length;
+    ctx.beginPath();
+    ctx.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+    for (let i = 0; i < n; i++) {
+      const [px, py] = pts[i], [nx, ny] = pts[(i + 1) % n];
+      ctx.quadraticCurveTo(px, py, (px + nx) / 2, (py + ny) / 2);
+    }
+    ctx.closePath();
+  }
+
   function frame(now) {
     const dt = Math.min(0.034, (now - last) / 1000); last = now;
     const t = now;
@@ -111,16 +138,11 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    // swirl: the bubble leaves the hole on a spiral and turns while it does; hiding runs the same spiral backwards
+    // suction: the bubble is pulled into the camera hole like liquid. Its top edge goes in first and the bottom
+    // trails behind, so the shape stretches and curves towards the hole; hiding runs the same way back.
     const q = Math.max(0, p);
-    const u = 1 - Math.min(1, q);                    // 1 = in the hole, 0 = at rest
-    const ang = u * SPIN;
-    const orbit = ORBIT * Math.sin(Math.PI * u);
-    const w = lerp(cr * 2, BW, q), h = lerp(cr * 2, BH, q);
+    const s = 1 - Math.min(1, q);                    // 1 = sucked into the hole, 0 = at rest
     const restCy = restTop + BH / 2;
-    const bcx = cx + orbit * Math.cos(ang);
-    const bcy = lerp(cy, restCy, q) + orbit * Math.sin(ang) * 0.5;
-    const rad = lerp(cr, BR, Math.min(1, q * 1.2));
 
     // rings around the hole while it breaks through
     rings = rings.filter((r) => now - r.t0 < 700);
@@ -132,32 +154,31 @@
     }
 
     // mascot sits behind the bubble and peeks over its top-right corner (like the desktop overlay)
-    // bubble, mascot and text are drawn in the bubble's own frame, so they turn together through the swirl
     const mq = Math.max(0, m);
-    ctx.save();
-    ctx.translate(bcx, bcy); ctx.rotate(ang);
+    const mx = cx + BW / 2 - 50, my = restTop - 15 + (1 - Math.min(1.15, mq)) * 46;
     if (mq > 0.01 && q > 0.2) {
-      // mascot sits behind the bubble and peeks over its top-right corner (like the desktop overlay)
-      window.Voi.draw(ctx, { x: BW / 2 - 50, y: -BH / 2 - 15 + (1 - Math.min(1.15, mq)) * 46, s: 1, state: state === "idle" ? "idle" : state, t, level: Math.min(1, level * 9), look: [lookX, state === "listening" ? 0.1 : 0] });
+      window.Voi.draw(ctx, { x: mx, y: my, s: 1, state: state === "idle" ? "idle" : state, t, level: Math.min(1, level * 9), look: [lookX, state === "listening" ? 0.1 : 0] });
     }
 
     // bubble
     if (q > 0.01) {
+      const pts = blobPoints(s, cx, cy, restCy);
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 22 * Math.min(1, q); ctx.shadowOffsetY = 8 * Math.min(1, q);
-      rr(-w / 2, -h / 2, w, h, rad); ctx.fillStyle = FILL; ctx.fill();
+      blobPath(pts); ctx.fillStyle = FILL; ctx.fill();
       ctx.restore();
-      rr(-w / 2 + 0.5, -h / 2 + 0.5, w - 1, h - 1, rad); ctx.strokeStyle = EDGE; ctx.lineWidth = 1; ctx.stroke();
+      blobPath(pts); ctx.strokeStyle = EDGE; ctx.lineWidth = 1; ctx.stroke();
 
       const ca = Math.max(0, Math.min(1, (q - 0.55) / 0.45));
       if (ca > 0.01) {
         const showBars = state === "listening" || (state === "thinking" && !message);
         labelAlpha += ((showBars ? 0 : 1) - labelAlpha) * 0.22;
+        const cyb = restCy;
         if (showBars || labelAlpha < 0.98) {
           const total = BARS * BAR_W + (BARS - 1) * BAR_GAP;
-          let bx = -total / 2;
+          let bx = cx - total / 2;
           ctx.fillStyle = ORANGE; ctx.globalAlpha = (1 - labelAlpha) * ca;
-          for (let i = 0; i < BARS; i++) { rr(bx, -bh[i] / 2, BAR_W, bh[i], BAR_W / 2); ctx.fill(); bx += BAR_W + BAR_GAP; }
+          for (let i = 0; i < BARS; i++) { rr(bx, cyb - bh[i] / 2, BAR_W, bh[i], BAR_W / 2); ctx.fill(); bx += BAR_W + BAR_GAP; }
           ctx.globalAlpha = 1;
         }
         if (labelAlpha > 0.02) {
@@ -166,13 +187,12 @@
           const max = BW - 56;
           while (ctx.measureText(text).width > max && text.length > 3) text = text.slice(0, -2).trimEnd() + "…";
           ctx.globalAlpha = labelAlpha * ca; ctx.fillStyle = state === "error" ? "#F0A58C" : TEXT;
-          ctx.fillText(text, 0, 1); ctx.globalAlpha = 1;
+          ctx.fillText(text, cx, cyb + 1); ctx.globalAlpha = 1;
         }
       }
     }
 
-    if (mq > 0.01 && q > 0.6) window.Voi.hands(ctx, { x: BW / 2 - 50, y: -BH / 2 + 2 + Math.max(0, (1 - mq) * 18), s: 1 });
-    ctx.restore();
+    if (mq > 0.01 && q > 0.6) window.Voi.hands(ctx, { x: mx, y: restTop + 2 + Math.max(0, (1 - mq) * 18), s: 1 });
 
     const settled = !shown && p < 0.002 && mq < 0.002 && rings.length === 0 && now > pStart + 480;
     if (settled) { running = false; ctx.clearRect(0, 0, W, H); return; }
