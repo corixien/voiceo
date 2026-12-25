@@ -391,10 +391,13 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         handler.removeCallbacks(idleFinalize); handler.removeCallbacks(goneFinalize)
         val region = t.region.trim()
         Log.i(LOG, "finalize reason=$reason changed=${norm(region) != norm(t.original)} bound=${t.bound}")
-        if (region.isNotEmpty() && norm(region) != norm(t.original)) learnFromEdit(t.original, region)
+        if (region.isNotEmpty() && norm(region) != norm(t.original)) {
+            try { learnFromEdit(t.original, region) } catch (e: Throwable) { Log.e(LOG, "learn failed", e) }
+        }
     }
 
     private fun learnFromEdit(original: String, corrected: String) {
+        Log.i(LOG, "learn start")
         val s = store.settings()
         // Every changed word group is asked about. No model call here: a model decided to drop single
         // corrections as "one-off typos", so the question never came. The user decides in the notification.
@@ -403,6 +406,7 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         val ask = pairs.filter { Suggest.plausible(it.first) }
         val de = s.optString("ui_lang", "de") != "en"
         ask.forEach { (from, to) -> Suggest.ask(applicationContext, from, to, de) }
+        Log.i(LOG, "asked=${ask.size}")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -420,7 +424,7 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
                     handler.removeCallbacks(goneFinalize)
                 } else {
                     // field cleared (message sent) or passage gone: keep the last version and finish soon
-                    handler.removeCallbacks(goneFinalize); handler.postDelayed(goneFinalize, 1500)
+                    handler.removeCallbacks(goneFinalize); handler.postDelayed(goneFinalize, GONE_FINALIZE_MS)
                 }
                 handler.removeCallbacks(idleFinalize); handler.postDelayed(idleFinalize, IDLE_FINALIZE_MS)
             }
@@ -436,8 +440,10 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
 
         @Volatile var instance: VoiceoAccessibilityService? = null
         const val OVERLAY_HEIGHT_DP = 220
-        // how long the user may pause after a correction before the question is asked
-        const val IDLE_FINALIZE_MS = 10_000L
+        // Fallback: the question comes after a pause of this length if the field is still open.
+        const val IDLE_FINALIZE_MS = 5_000L
+        // The field is emptied when a message is sent: the question comes right after that.
+        const val GONE_FINALIZE_MS = 400L
         private const val LOG = "VoiceoLearn"
     }
 }
