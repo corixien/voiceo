@@ -80,13 +80,16 @@
   function blobPoints(s, hx, hy, restCy) {
     return BLOB_UV.map(([u, v]) => {
       const rx = hx + u * BW / 2, ry = restCy + v * BH / 2;   // at rest
-      const tx = hx + u * cr, ty = hy + v * cr;               // inside the hole
+      const dx = rx - hx, dy = ry - hy;
+      const r0 = Math.hypot(dx, dy), th0 = Math.atan2(dy, dx);
       const lead = 1 + 0.9 * (-v);                             // top first, bottom trails: the shape stretches
       let e = Math.min(1, s * lead);
       e = e * e * (3 - 2 * e);
-      let x = lerp(rx, tx, e), y = lerp(ry, ty, e);
-      x += (hx - x) * 0.18 * Math.sin(Math.PI * e) * (1 - Math.abs(u)); // the sides curve towards the hole
-      return [x, y];
+      // the point travels on an arc around the camera hole: it curls round the cutout and drops into it
+      const side = u === 0 ? 0 : Math.sign(u);
+      const r = lerp(r0, cr * 0.6, e);
+      const th = th0 + side * 0.9 * Math.sin(Math.PI * e);
+      return [hx + r * Math.cos(th), hy + r * Math.sin(th)];
     });
   }
   function blobPath(pts) {
@@ -107,15 +110,15 @@
     // suction as in the dictation overlay: out of the camera hole when shown, back into it when hidden
     if (shown !== wasShown) {
       pFrom = p; mFrom = m;
-      pStart = now + (shown ? 0 : 120);
-      mStart = now + (shown ? 180 : 0);
+      pStart = now + (shown ? 0 : 60);
+      mStart = now + (shown ? 120 : 0);
       if (shown) rings.push({ t0: now }, { t0: now + 140 }); else rings.push({ t0: now + 60 });
       wasShown = shown;
     }
     const goal = shown ? 1 : 0;
-    const pu = Math.min(1, Math.max(0, (now - pStart) / (shown ? 700 : 480)));
-    p = pFrom + (goal - pFrom) * (shown ? 1 - Math.pow(1 - pu, 3) : pu * pu * pu);
-    const mu = Math.min(1, Math.max(0, (now - mStart) / (shown ? 480 : 240)));
+    const pu = Math.min(1, Math.max(0, (now - pStart) / (shown ? 450 : 320)));
+    p = pFrom + (goal - pFrom) * (shown ? pu * pu * (3 - 2 * pu) : pu * pu * pu);
+    const mu = Math.min(1, Math.max(0, (now - mStart) / (shown ? 300 : 180)));
     m = mFrom + (goal - mFrom) * (shown ? 1 - Math.pow(1 - mu, 3) : mu * mu * mu);
 
     lookT += dt;
@@ -140,9 +143,10 @@
     }
 
     const mq = Math.max(0, m);
-    const mx = cx + BW / 2 - 50, my = restTop - 15 + (1 - Math.min(1.15, mq)) * 46;
+    const mrx = cx + BW / 2 - 50, mry = restTop - 15;   // mascot rest centre
+    const mx = lerp(cx, mrx, Math.min(1, mq)), my = lerp(cy, mry, Math.min(1, mq));   // it comes out of the hole
     if (mq > 0.01 && q > 0.2) {
-      window.Voi.draw(ctx, { x: mx, y: my, s: 1, state: "idle", t: now, level: 0, look: [lookX, 0] });
+      window.Voi.draw(ctx, { x: mx, y: my, s: Math.max(0.05, Math.min(1, mq)), state: "idle", t: now, level: 0, look: [lookX, 0] });
     }
 
     if (q > 0.01) {
@@ -164,7 +168,7 @@
     stage.style.opacity = ca.toFixed(3);
     stage.classList.toggle("on", shown && ca > 0.95);
 
-    const settled = !shown && p < 0.002 && mq < 0.002 && rings.length === 0 && now > pStart + 480;
+    const settled = !shown && p < 0.002 && mq < 0.002 && rings.length === 0 && now > pStart + 340;
     if (settled) {
       running = false; ctx.clearRect(0, 0, W, H);
       if (!closed) { closed = true; if (window.VoiceoNative) VoiceoNative.closed(); }
