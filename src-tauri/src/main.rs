@@ -40,6 +40,8 @@ pub struct AppState {
     hook: AtomicBool,
     history: Mutex<Vec<HistoryItem>>,
     learned: Mutex<Vec<Learned>>,
+    /// corrections waiting for the user's yes/no ("als Regel merken?"); never stored as rules by themselves
+    suggestions: Mutex<Vec<(String, String)>>,
     last_text: Mutex<String>,
     failed: Mutex<Option<(Vec<f32>, u32)>>,
     watcher: Mutex<Option<watch::Watcher>>,
@@ -519,18 +521,65 @@ fn learn_from_edit(app: &AppHandle, original: &str, corrected: &str) -> usize {
     if pairs.is_empty() {
         return 0;
     }
+    // Nothing is learned yet: the user decides per correction in the small question window.
     {
-        let mut learned = st.learned.lock().unwrap();
+        let mut waiting = st.suggestions.lock().unwrap();
         for (from, to) in &pairs {
-            learn::add(&mut learned, from, to);
+            if !waiting.iter().any(|(f, t)| f == from && t == to) {
+                waiting.push((from.clone(), to.clone()));
+            }
         }
-        learn::save(&st.learned_path(), &learned);
     }
-    let _ = app.emit("voiceo://learned", ());
-    let (f, t) = &pairs[0];
-    let more = if pairs.len() > 1 { format!(" +{}", pairs.len() - 1) } else { String::new() };
-    flash(app, "learned", &format!("Gelernt: {f} → {t}{more}"), 2200);
+    open_suggest(app);
     pairs.len()
+}
+
+/// Shows the question window ("Als Regel merken?") or brings it to the front with the new items.
+fn open_suggest(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("suggest") {
+        let _ = app.emit("voiceo://suggestions", ());
+        let _ = w.show();
+        let _ = w.set_focus();
+        return;
+    }
+    if let Err(e) = tauri::WebviewWindowBuilder::new(app, "suggest", tauri::WebviewUrl::App("suggest.html".into()))
+        .title("Voiceo")
+        .inner_size(420.0, 300.0)
+        .resizable(false)
+        .always_on_top(true)
+        .center()
+        .focused(true)
+        .build()
+    {
+        eprintln!("suggest window: {e}");
+    }
+}
+
+#[tauri::command]
+fn pending_suggestions(state: State<AppState>) -> Vec<(String, String)> {
+    state.suggestions.lock().unwrap().clone()
+}
+
+/// Ja: the correction becomes a dictionary rule. Nein: nothing is stored, the same correction may be asked again.
+#[tauri::command]
+fn answer_suggestion(app: AppHandle, state: State<AppState>, from: String, to: String, yes: bool) -> Vec<(String, String)> {
+    let remaining = {
+        let mut waiting = state.suggestions.lock().unwrap();
+        waiting.retain(|(f, t)| !(f == &from && t == &to));
+        waiting.clone()
+    };
+    if yes {
+        let mut l = state.learned.lock().unwrap();
+        learn::add(&mut l, from.trim(), to.trim());
+        learn::save(&state.learned_path(), &l);
+        let _ = app.emit("voiceo://learned", ());
+    }
+    if remaining.is_empty() {
+        if let Some(w) = app.get_webview_window("suggest") {
+            let _ = w.close();
+        }
+    }
+    remaining
 }
 
 /// Manual learn key: copies the current selection (the user's corrected text) and learns from it.
@@ -679,6 +728,7 @@ fn main() {
                 hook: AtomicBool::new(false),
                 history: Mutex::new(history),
                 learned: Mutex::new(learned),
+                suggestions: Mutex::new(Vec::new()),
                 last_text: Mutex::new(String::new()),
                 failed: Mutex::new(None),
                 watcher: Mutex::new(None),
@@ -797,6 +847,8 @@ fn main() {
             get_learned,
             add_learned,
             delete_learned,
+            pending_suggestions,
+            answer_suggestion,
             list_inputs
         ])
         .run(tauri::generate_context!())

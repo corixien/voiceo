@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voiceo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1F1E1C; color: #ECEAE2; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { padding: 20px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  p { margin: 0; color: #A8A49A; font-size: 13px; line-height: 1.45; }
+  .list { display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+  .item { display: flex; align-items: center; gap: 10px; background: #2B2A28; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 10px 12px; }
+  .pair { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pair s { color: #A8A49A; }
+  .pair b { color: #E27B58; font-weight: 600; }
+  button { font: inherit; font-size: 13px; border-radius: 9px; padding: 6px 14px; border: 1px solid rgba(255,255,255,.12); background: #35332F; color: #ECEAE2; cursor: pointer; }
+  button.yes { background: #E27B58; border-color: #E27B58; color: #1F1E1C; font-weight: 600; }
+  button:hover { filter: brightness(1.08); }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p id="hint"></p>
+<div class="list" id="list"></div>
+<script>
+(() => {
+  const { invoke } = window.__TAURI__.core;
+  const DE = { title: "Als Regel merken?", hint: "Du hast einen Text nachbearbeitet. Soll Voiceo diese Änderung künftig automatisch machen?", yes: "Ja", no: "Nein" };
+  const EN = { title: "Remember as a rule?", hint: "You edited a dictated text. Should Voiceo make this change automatically from now on?", yes: "Yes", no: "No" };
+  let T = DE;
+  const list = document.getElementById("list");
+
+  function render(items) {
+    list.innerHTML = "";
+    for (const [from, to] of items) {
+      const row = document.createElement("div");
+      row.className = "item";
+      const pair = document.createElement("div");
+      pair.className = "pair";
+      const s = document.createElement("s"); s.textContent = from;
+      const b = document.createElement("b"); b.textContent = to;
+      pair.append(s, " → ", b);
+      pair.title = from + " → " + to;
+      const no = document.createElement("button"); no.textContent = T.no;
+      const yes = document.createElement("button"); yes.className = "yes"; yes.textContent = T.yes;
+      const answer = async (ok) => {
+        const rest = await invoke("answer_suggestion", { from, to, yes: ok });
+        render(rest);
+        if (rest.length === 0) window.close?.();
+      };
+      no.onclick = () => answer(false);
+      yes.onclick = () => answer(true);
+      row.append(pair, no, yes);
+      list.append(row);
+    }
+  }
+
+  async function load() {
+    try {
+      const st = await invoke("get_settings");
+      T = st.ui_lang === "en" ? EN : DE;
+    } catch (_) {}
+    document.documentElement.lang = T === EN ? "en" : "de";
+    document.getElementById("title").textContent = T.title;
+    document.getElementById("hint").textContent = T.hint;
+    render(await invoke("pending_suggestions"));
+  }
+
+  window.__TAURI__.event.listen("voiceo://suggestions", load);
+  load();
+})();
+</script>
+</body>
+</html>

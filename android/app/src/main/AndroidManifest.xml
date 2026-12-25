@@ -65,7 +65,10 @@
             </intent-filter>
         </activity>
 
-        <service
+
+        <receiver
+            android:name=".SuggestReceiver"
+            android:exported="false" />        <service
             android:name=".DictationService"
             android:exported="false"
             android:foregroundServiceType="microphone" />

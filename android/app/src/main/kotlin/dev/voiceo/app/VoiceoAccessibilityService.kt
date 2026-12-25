@@ -396,12 +396,10 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         if (s.optString("api_key").isBlank()) return
         Thread {
             val pairs = try { groq.extractLearning(s, original, corrected) } catch (e: Exception) { Learn.diffPairs(original, corrected) }
-            if (pairs.isEmpty()) return@Thread
-            pairs.forEach { store.addLearned(it.first, it.second) }
-            val (f, to) = pairs[0]
-            val more = if (pairs.size > 1) " +${pairs.size - 1}" else ""
-            Dictation.emit("learned", "Gelernt: $f → $to$more")
-            Dictation.postDelayed(2200) { Dictation.emit("idle") }
+            // the user decides per correction ("Als Regel merken?"): nothing is stored here
+            val ask = pairs.filter { Suggest.plausible(it.first) }
+            val de = s.optString("ui_lang", "de") != "en"
+            ask.forEach { (from, to) -> Suggest.ask(applicationContext, from, to, de) }
         }.start()
     }
 
