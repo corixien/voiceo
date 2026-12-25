@@ -259,6 +259,21 @@ fn chat(http: &Client, s: &Settings, model: &str, system: &str, text: &str) -> R
     Err((code, api_error(resp)))
 }
 
+/// Per-dictation context for the Claude chat: known terms and hints. Kept out of the system prompt, so the
+/// chat does not restart whenever the hints change.
+pub fn context_block(hints: &[(String, String)], terms: &[String]) -> String {
+    let mut lines: Vec<String> = vec![];
+    if !terms.is_empty() {
+        let list: Vec<&str> = terms.iter().take(80).map(|t| t.as_str()).collect();
+        lines.push(format!("Known names/terms (exact spelling): {}.", list.join(", ")));
+    }
+    if !hints.is_empty() {
+        let list: Vec<String> = hints.iter().map(|(h, t)| format!("\"{h}\" may be \"{t}\"")).collect();
+        lines.push(format!("Possibly misheard terms (apply ONLY if it clearly fits the context): {}.", list.join("; ")));
+    }
+    lines.join("\n")
+}
+
 /// Full cleanup system prompt (style, glossary terms, learned hints). None = cleanup off for this mode.
 /// Shared by every cleanup provider, so they all get the same instructions.
 /// `hints` = (heard, suggested term) pairs from the glossary.

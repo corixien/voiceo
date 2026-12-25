@@ -361,6 +361,7 @@ fn cleanup_chain(
     http: &reqwest::blocking::Client,
     s: &Settings,
     system: &str,
+    context: &str,
     raw: &str,
     hints: &[(String, String)],
     terms: &[String],
@@ -368,7 +369,7 @@ fn cleanup_chain(
     let mut errs: Vec<String> = vec![];
     for p in s.cleanup_order.iter().filter(|p| p.enabled) {
         let res = match p.id.as_str() {
-            "claude" if claude::logged_in() => claude::cleanup(s, system, raw),
+            "claude" if claude::logged_in() => claude::cleanup(s, system, context, raw),
             "groq" if !s.api_key.trim().is_empty() => groq::cleanup(http, s, raw, hints, terms),
             _ => continue,
         };
@@ -440,8 +441,10 @@ fn run_pipeline(
     let mut warn = None;
     if s.cleanup && s.mode != "raw" && words >= s.min_words_cleanup {
         let hints = glossary::candidates(&raw, &terms);
-        if let Some(system) = groq::build_system(&s, &hints, &terms) {
-            let (out, err) = cleanup_chain(&st.http, &s, &system, &raw, &hints, &terms);
+        // the chat's system prompt is the mode only; hints and terms go with every dictation
+        if let Some(system) = groq::build_system(&s, &[], &[]) {
+            let context = groq::context_block(&hints, &terms);
+            let (out, err) = cleanup_chain(&st.http, &s, &system, &context, &raw, &hints, &terms);
             match out {
                 Some(t) => text = t,
                 None => {

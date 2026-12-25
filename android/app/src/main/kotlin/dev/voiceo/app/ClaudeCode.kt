@@ -70,6 +70,8 @@ object ClaudeCode {
             }
         }
 
+        val alive: Boolean get() = proc.isAlive
+
         fun close() {
             runCatching { proc.outputStream.close() }
             proc.destroy()
@@ -78,30 +80,49 @@ object ClaudeCode {
         private fun lastStderr(): String = "Claude Code beendet. Token und Anmeldung prüfen (Einstellungen)"
     }
 
-    /** Cleans up `text`. Null = keep the raw text (empty or runaway answer). Throws IllegalStateException. */
-    fun cleanup(ctx: Context, s: JSONObject, system: String, text: String): String? {
+    /**
+     * Starts the Claude Code process before the answer is needed (called when recording starts), so the
+     * cold start of Linux and Claude Code happens while the user is still speaking.
+     */
+    fun prewarm(ctx: Context, s: JSONObject, system: String) {
+        if (s.optString("claude_token").isBlank() || !Linux.claudeInstalled(ctx)) return
+        runCatching { synchronized(lock) { ensureSession(ctx, s, system + ISOLATION_NOTE, 0) } }
+    }
+
+    /** The session (one Claude Code process) for this model and mode; rotated when the chat is too long. */
+    private fun ensureSession(ctx: Context, s: JSONObject, fullSystem: String, wordCount: Int): Session {
         val token = s.optString("claude_token").trim()
         if (token.isEmpty()) throw IllegalStateException("Claude-Token fehlt (Einstellungen)")
-        val fullSystem = system + ISOLATION_NOTE
         val model = s.optString("claude_model", "claude-haiku-5-5")
-        val wordCount = text.trim().split(Regex("\\s+")).size
+        val key = "$model\u0000$fullSystem"
+        val current = session
+        val rotate = current == null || !current.alive || sessionKey != key ||
+            (wordCount > 0 && (dictations >= s.optInt("chat_rotate_after", 20) ||
+                words + wordCount > s.optInt("chat_rotate_words", 1500)))
+        if (rotate) {
+            current?.close()
+            session = null
+            Linux.writeSecrets(ctx, token, fullSystem)
+            session = Session(ctx, model)
+            sessionKey = key
+            dictations = 0
+            words = 0
+        }
+        return session!!
+    }
 
+    /**
+     * Cleans up `text`. `system` is the mode prompt (stable for the whole chat); `context` carries the
+     * per-dictation hints and known terms, so they do not restart the chat. Null = keep the raw text.
+     */
+    fun cleanup(ctx: Context, s: JSONObject, system: String, context: String, text: String): String? {
+        val wordCount = text.trim().split(Regex("\\s+")).size
         synchronized(lock) {
-            val key = "$model\u0000$fullSystem"
-            val rotate = session == null || sessionKey != key ||
-                dictations >= s.optInt("chat_rotate_after", 20) ||
-                words + wordCount > s.optInt("chat_rotate_words", 1500)
-            if (rotate) {
-                session?.close()
-                session = null
-                Linux.writeSecrets(ctx, token, fullSystem)
-                session = Session(ctx, model)
-                sessionKey = key
-                dictations = 0
-                words = 0
-            }
+            val fullSystem = system + ISOLATION_NOTE
             val answer = try {
-                session!!.ask("<transcript>\n$text\n</transcript>", 90)
+                val sess = ensureSession(ctx, s, fullSystem, wordCount)
+                val user = (if (context.isNotBlank()) "<context>\n$context\n</context>\n" else "") + "<transcript>\n$text\n</transcript>"
+                sess.ask(user, 90)
             } catch (e: Exception) {
                 // the process is unusable after an error: the next dictation starts a new chat
                 session?.close(); session = null

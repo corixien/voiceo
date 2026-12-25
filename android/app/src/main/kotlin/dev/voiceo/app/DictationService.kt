@@ -96,6 +96,7 @@ class DictationService : Service() {
         len = 0; startedAt = System.currentTimeMillis(); recording = true
         Dictation.emit("listening")
         vibrate(25)
+        Thread { runCatching { Pipeline.prewarm(this, store) } }.start()
         val maxSamples = store.settings().optInt("max_seconds", 300).coerceAtLeast(5) * Dsp.RATE
         thread = Thread({
             val chunk = ShortArray(Dsp.RATE / 50)

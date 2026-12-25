@@ -147,10 +147,17 @@ fn friendly(e: &str) -> String {
 }
 
 /// Cleans up `text` with Claude. Ok(None) = keep the raw text (empty or runaway answer).
-pub fn cleanup(s: &Settings, system: &str, text: &str) -> Result<Option<String>, String> {
+/// `context` = per-dictation terms and hints (see groq::context_block); it travels with the message, so a
+/// changed hint does not start a new chat.
+pub fn cleanup(s: &Settings, system: &str, context: &str, text: &str) -> Result<Option<String>, String> {
     let system = format!("{system}{ISOLATION_NOTE}");
     let words = text.split_whitespace().count() as u32;
-    let prompt = format!("<transcript>\n{text}\n</transcript>");
+    let transcript = format!("<transcript>\n{text}\n</transcript>");
+    let prompt = if context.trim().is_empty() {
+        transcript
+    } else {
+        format!("<context>\n{context}\n</context>\n{transcript}")
+    };
 
     let mut chat = CHAT.lock().unwrap();
     let mut worker = WORKER.lock().unwrap();

@@ -54,23 +54,43 @@ object Pipeline {
         throw last ?: Groq.ApiError(0, "Kein Speech-to-Text-Anbieter aktiv (Liste und API-Keys prüfen)")
     }
 
+    /** Start Claude Code while the user speaks (the chat then does not wait for a cold start). */
+    fun prewarm(ctx: Context, store: Store) {
+        val s = store.settings()
+        if (s.optString("mode") == "raw" || !s.optBoolean("cleanup", true)) return
+        val system = Groq(ctx).systemPrompt(s, emptyList(), emptyList()) ?: return
+        ClaudeCode.prewarm(ctx, s, system)
+    }
+
     /** Returns (cleaned text or null for "keep the raw text", last error when every provider failed). */
     private fun cleanupChain(ctx: Context, s: org.json.JSONObject, raw: String, hints: List<Pair<String, String>>, terms: List<String>, groq: Groq): Pair<String?, String?> {
-        val system = groq.systemPrompt(s, hints, terms) ?: return null to null
         val errs = mutableListOf<String>()
         for ((id, enabled) in s.providers("cleanup_order")) {
             if (!enabled) continue
             try {
                 when (id) {
                     "claude" -> if (s.optString("claude_token").isNotBlank() && Linux.claudeInstalled(ctx)) {
-                        return ClaudeCode.cleanup(ctx, s, system, raw) to null
+                        // the mode prompt stays the same for the whole chat; hints and terms travel with the dictation
+                        val system = groq.systemPrompt(s, emptyList(), emptyList()) ?: return null to null
+                        return ClaudeCode.cleanup(ctx, s, system, contextBlock(hints, terms), raw) to null
                     }
-                    "groq" -> if (s.optString("api_key").isNotBlank()) return groq.cleanup(s, raw, hints, terms) to null
+                    "groq" -> if (s.optString("api_key").isNotBlank()) {
+                        if (groq.systemPrompt(s, hints, terms) == null) return null to null
+                        return groq.cleanup(s, raw, hints, terms) to null
+                    }
                 }
             } catch (e: Groq.ApiError) {
                 errs.add(e.message ?: "unbekannter Fehler")
             }
         }
         return null to errs.takeIf { it.isNotEmpty() }?.joinToString(" / ")
+    }
+
+    private fun contextBlock(hints: List<Pair<String, String>>, terms: List<String>): String {
+        val lines = ArrayList<String>()
+        if (terms.isNotEmpty()) lines.add("Known names/terms (exact spelling): ${terms.take(80).joinToString(", ")}.")
+        if (hints.isNotEmpty()) lines.add("Possibly misheard terms (apply ONLY if it clearly fits the context): " +
+            hints.joinToString("; ") { "\"${it.first}\" may be \"${it.second}\"" } + ".")
+        return lines.joinToString("\n")
     }
 }
