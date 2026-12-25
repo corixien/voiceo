@@ -396,18 +396,13 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
 
     private fun learnFromEdit(original: String, corrected: String) {
         val s = store.settings()
-        if (s.optString("api_key").isBlank()) { Log.i(LOG, "no api key, nothing asked"); return }
-        Thread {
-            val pairs = try { groq.extractLearning(s, original, corrected) } catch (e: Exception) {
-                Log.w(LOG, "extraction failed: ${e.message}")
-                Learn.diffPairs(original, corrected)
-            }
-            Log.i(LOG, "pairs=$pairs")
-            // the user decides per correction ("Als Regel merken?"): nothing is stored here
-            val ask = pairs.filter { Suggest.plausible(it.first) }
-            val de = s.optString("ui_lang", "de") != "en"
-            ask.forEach { (from, to) -> Suggest.ask(applicationContext, from, to, de) }
-        }.start()
+        // Every changed word group is asked about. No model call here: a model decided to drop single
+        // corrections as "one-off typos", so the question never came. The user decides in the notification.
+        val pairs = Learn.diffPairs(original, corrected)
+        Log.i(LOG, "pairs=$pairs")
+        val ask = pairs.filter { Suggest.plausible(it.first) }
+        val de = s.optString("ui_lang", "de") != "en"
+        ask.forEach { (from, to) -> Suggest.ask(applicationContext, from, to, de) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
