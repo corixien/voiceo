@@ -66,9 +66,7 @@
         </activity>
 
 
-        <receiver
-            android:name=".SuggestReceiver"
-            android:exported="false" />        <service
+        <service
             android:name=".DictationService"
             android:exported="false"
             android:foregroundServiceType="microphone" />

@@ -58,6 +58,7 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         Dictation.listeners.remove(this)
         removeButton()
         detachOverlay()
+        removeLearn()
         if (instance === this) instance = null
         return super.onUnbind(intent)
     }
@@ -129,6 +130,93 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         if (!overlayAttached) return
         runCatching { getSystemService(WindowManager::class.java).removeView(wv) }
         overlayAttached = false
+    }
+
+    // ---------- learning question: drops down from the camera like the overlay ----------
+
+    private val learnQueue = ArrayDeque<Pair<String, String>>()
+    private var learnWeb: WebView? = null
+    private var learnCurrent: Pair<String, String>? = null
+    private var learnLang = "de"
+
+    /** Asks about one correction; questions are shown one after another. Nothing is stored unless the user says Ja. */
+    fun enqueueLearn(from: String, to: String, de: Boolean) {
+        learnLang = if (de) "de" else "en"
+        if (learnQueue.any { it.first == from && it.second == to }) return
+        learnQueue.addLast(Pair(from, to))
+        showNextLearn()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    private fun showNextLearn() {
+        if (learnWeb != null) return
+        val next = learnQueue.firstOrNull() ?: return
+        learnCurrent = next
+        val wv = WebView(this)
+        wv.setBackgroundColor(0)
+        wv.settings.javaScriptEnabled = true
+        wv.settings.allowFileAccess = true
+        wv.isVerticalScrollBarEnabled = false
+        wv.addJavascriptInterface(object {
+            @JavascriptInterface fun ready() { handler.post { startLearnPage(wv) } }
+            @JavascriptInterface fun answer(yes: Boolean) { handler.post { learnAnswered(yes) } }
+            @JavascriptInterface fun closed() { handler.post { learnClosed() } }
+        }, "VoiceoNative")
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            (LEARN_HEIGHT_DP * density()).toInt(),
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            PixelFormat.TRANSLUCENT,
+        )
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        lp.setTitle("Voiceo learning")
+        val added = runCatching { getSystemService(WindowManager::class.java).addView(wv, lp) }.isSuccess
+        if (!added) {
+            Log.w(LOG, "learning window could not be added")
+            learnQueue.removeFirstOrNull(); learnCurrent = null
+            return
+        }
+        learnWeb = wv
+        wv.loadUrl("file:///android_asset/suggest-android.html")
+    }
+
+    private fun startLearnPage(wv: WebView) {
+        if (learnWeb !== wv) return
+        val (from, to) = learnCurrent ?: return
+        val c = cutout()
+        wv.evaluateJavascript(
+            "VoiceoSuggest.config(${c[0]},${c[1]},${c[2]},${JSONObject.quote(learnLang)});" +
+                "VoiceoSuggest.show(${JSONObject.quote(from)},${JSONObject.quote(to)})",
+            null,
+        )
+    }
+
+    private fun learnAnswered(yes: Boolean) {
+        val wv = learnWeb ?: return
+        val (from, to) = learnCurrent ?: return
+        Log.i(LOG, "answer yes=$yes")
+        if (yes) Thread { store.addLearned(from, to) }.start()
+        wv.evaluateJavascript("VoiceoSuggest.hide()", null)
+    }
+
+    private fun learnClosed() {
+        val wv = learnWeb ?: return
+        learnWeb = null
+        runCatching { getSystemService(WindowManager::class.java).removeView(wv) }
+        wv.destroy()
+        learnQueue.removeFirstOrNull()
+        learnCurrent = null
+        showNextLearn()
+    }
+
+    private fun removeLearn() {
+        learnWeb?.let { runCatching { getSystemService(WindowManager::class.java).removeView(it) } }
+        learnWeb = null
+        learnQueue.clear()
+        learnCurrent = null
     }
 
     override fun onState(state: String, message: String?) {
@@ -407,7 +495,7 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         Log.i(LOG, "pairs=$pairs")
         val ask = pairs.filter { Suggest.plausible(it.first) }
         val de = s.optString("ui_lang", "de") != "en"
-        ask.forEach { (from, to) -> Suggest.ask(applicationContext, from, to, de) }
+        ask.forEach { (from, to) -> enqueueLearn(from, to, de) }
         Log.i(LOG, "asked=${ask.size}")
     }
 
@@ -442,6 +530,7 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
 
         @Volatile var instance: VoiceoAccessibilityService? = null
         const val OVERLAY_HEIGHT_DP = 220
+        const val LEARN_HEIGHT_DP = 250
         // Fallback: the question comes after a pause of this length if the field is still open.
         const val IDLE_FINALIZE_MS = 5_000L
         // The field is emptied when a message is sent: the question comes right after that.
