@@ -428,7 +428,8 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         val t = Track(node, original)
         track = t
         for (delay in longArrayOf(250, 900, 2500)) handler.postDelayed({ if (track === t && !t.bound) tryBind(t) }, delay)
-        handler.removeCallbacks(idleFinalize); handler.postDelayed(idleFinalize, IDLE_FINALIZE_MS)
+        // no idle timer yet: the user may edit much later; the timer starts with the first edit
+        handler.removeCallbacks(idleFinalize)
     }
 
     private fun nodeText(n: AccessibilityNodeInfo): String? {
@@ -516,7 +517,8 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
                     // field cleared (message sent) or passage gone: keep the last version and finish soon
                     handler.removeCallbacks(goneFinalize); handler.postDelayed(goneFinalize, GONE_FINALIZE_MS)
                 }
-                handler.removeCallbacks(idleFinalize); handler.postDelayed(idleFinalize, IDLE_FINALIZE_MS)
+                // after an edit: the question comes after a short pause (or at once when the message is sent)
+                if (norm(t.region) != norm(t.original)) { handler.removeCallbacks(idleFinalize); handler.postDelayed(idleFinalize, IDLE_FINALIZE_MS) }
             }
             AccessibilityEvent.TYPE_VIEW_FOCUSED -> {
                 val src = event.source ?: return
