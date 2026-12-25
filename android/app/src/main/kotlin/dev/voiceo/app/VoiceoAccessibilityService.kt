@@ -10,6 +10,7 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Bundle
 import android.os.PersistableBundle
+import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
@@ -272,6 +273,7 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         if (keep && s.optString("insert_method", "paste") == "paste") ok = pasteInto(node, text, true)
         if (!ok) ok = setTextInto(node, text)
         if (!ok && !keep) ok = pasteInto(node, text, false)
+        Log.i(LOG, "insert ok=$ok auto_learn=${s.optBoolean("auto_learn", true)} password=${node.isPassword}")
         if (ok && s.optBoolean("auto_learn", true) && !node.isPassword) startWatch(node, text)
         return ok
     }
@@ -388,14 +390,19 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         track = null
         handler.removeCallbacks(idleFinalize); handler.removeCallbacks(goneFinalize)
         val region = t.region.trim()
+        Log.i(LOG, "finalize reason=$reason changed=${norm(region) != norm(t.original)} bound=${t.bound}")
         if (region.isNotEmpty() && norm(region) != norm(t.original)) learnFromEdit(t.original, region)
     }
 
     private fun learnFromEdit(original: String, corrected: String) {
         val s = store.settings()
-        if (s.optString("api_key").isBlank()) return
+        if (s.optString("api_key").isBlank()) { Log.i(LOG, "no api key, nothing asked"); return }
         Thread {
-            val pairs = try { groq.extractLearning(s, original, corrected) } catch (e: Exception) { Learn.diffPairs(original, corrected) }
+            val pairs = try { groq.extractLearning(s, original, corrected) } catch (e: Exception) {
+                Log.w(LOG, "extraction failed: ${e.message}")
+                Learn.diffPairs(original, corrected)
+            }
+            Log.i(LOG, "pairs=$pairs")
             // the user decides per correction ("Als Regel merken?"): nothing is stored here
             val ask = pairs.filter { Suggest.plausible(it.first) }
             val de = s.optString("ui_lang", "de") != "en"
@@ -434,6 +441,8 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
 
         @Volatile var instance: VoiceoAccessibilityService? = null
         const val OVERLAY_HEIGHT_DP = 220
-        const val IDLE_FINALIZE_MS = 45_000L
+        // how long the user may pause after a correction before the question is asked
+        const val IDLE_FINALIZE_MS = 10_000L
+        private const val LOG = "VoiceoLearn"
     }
 }
