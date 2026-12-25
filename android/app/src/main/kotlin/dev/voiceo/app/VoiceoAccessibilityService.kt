@@ -360,6 +360,8 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
 
     /** Current version of the pasted passage inside the full field text. */
     private fun extract(text: String, t: Track): String? {
+        // an emptied field (message sent, or everything deleted) is no version of the passage
+        if (text.isBlank()) return null
         var start: Int? = null
         if (t.prefix.isNotEmpty()) { val p = text.lastIndexOf(t.prefix); if (p >= 0) start = p + t.prefix.length } else start = 0
         if (start == null) {
@@ -390,7 +392,7 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         track = null
         handler.removeCallbacks(idleFinalize); handler.removeCallbacks(goneFinalize)
         val region = t.region.trim()
-        Log.i(LOG, "finalize reason=$reason changed=${norm(region) != norm(t.original)} bound=${t.bound}")
+        Log.i(LOG, "finalize reason=$reason regionLen=${region.length} originalLen=${t.original.length} bound=${t.bound}")
         if (region.isNotEmpty() && norm(region) != norm(t.original)) {
             try { learnFromEdit(t.original, region) } catch (e: Throwable) { Log.e(LOG, "learn failed", e) }
         }

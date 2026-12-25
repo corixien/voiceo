@@ -30,7 +30,7 @@ object Suggest {
 
     fun plausible(from: String): Boolean {
         val f = from.trim()
-        return f.length >= 4 && f.lowercase() !in COMMON
+        return f.length >= 2 && f.lowercase() !in COMMON
     }
 
     fun notificationId(from: String, to: String): Int = (from + "\u0000" + to).hashCode()
