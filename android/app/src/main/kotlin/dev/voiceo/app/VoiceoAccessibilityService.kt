@@ -289,8 +289,16 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         return ok
     }
 
+    /** Text the user has typed, never the placeholder. Some apps (WhatsApp) report the hint as plain text. */
+    private fun realText(n: AccessibilityNodeInfo): String {
+        val t = n.text?.toString().orEmpty()
+        val hint = n.hintText?.toString()
+        if (n.isShowingHintText || t.isEmpty() || (hint != null && t == hint)) return ""
+        return t
+    }
+
     private fun setTextInto(node: AccessibilityNodeInfo, text: String): Boolean {
-        val cur = if (node.isShowingHintText) "" else node.text?.toString().orEmpty()
+        val cur = realText(node)
         var a = node.textSelectionStart; var b = node.textSelectionEnd
         if (a < 0 || b < 0 || a > cur.length || b > cur.length) { a = cur.length; b = cur.length }
         val start = minOf(a, b); val end = maxOf(a, b)
@@ -331,7 +339,7 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
 
     private fun nodeText(n: AccessibilityNodeInfo): String? {
         if (!n.refresh()) return null
-        return if (n.isShowingHintText) "" else n.text?.toString()
+        return realText(n)
     }
 
     private fun tryBind(t: Track): Boolean {
