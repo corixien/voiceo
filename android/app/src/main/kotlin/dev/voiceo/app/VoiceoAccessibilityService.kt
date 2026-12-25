@@ -289,11 +289,15 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
         return ok
     }
 
-    /** Text the user has typed, never the placeholder. Some apps (WhatsApp) report the hint as plain text. */
+    /**
+     * Text the user has typed, never the placeholder. Some apps (WhatsApp) show the placeholder as plain text
+     * and report no hint, so the usual placeholder words are recognised as well.
+     */
     private fun realText(n: AccessibilityNodeInfo): String {
         val t = n.text?.toString().orEmpty()
         val hint = n.hintText?.toString()
         if (n.isShowingHintText || t.isEmpty() || (hint != null && t == hint)) return ""
+        if (t.trim().lowercase() in PLACEHOLDERS) return ""
         return t
     }
 
@@ -428,6 +432,8 @@ class VoiceoAccessibilityService : AccessibilityService(), Dictation.Listener {
     }
 
     companion object {
+        val PLACEHOLDERS = setOf("nachricht", "nachricht eingeben", "nachricht…", "message", "type a message", "message…", "mensaje")
+
         @Volatile var instance: VoiceoAccessibilityService? = null
         const val OVERLAY_HEIGHT_DP = 220
         const val IDLE_FINALIZE_MS = 45_000L
