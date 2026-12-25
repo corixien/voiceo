@@ -3,6 +3,10 @@ plugins {
 }
 
 android {
+    // proot (Linux for Claude) runs from the app's native library folder: those files must be extracted
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
     namespace = "dev.voiceo.app"
     compileSdk = 37
 
