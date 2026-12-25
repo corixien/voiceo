@@ -40,7 +40,7 @@ Native Kotlin (no Compose, no NDK, AGP 9.4.1, Gradle 9.8.1, JDK 25 ok, minSdk 29
 - Sideloaded APKs hit Android's "restricted settings" for accessibility services: user must allow it (`android/scripts/enable-a11y.sh`). Latest release android-v0.2.1. Previous: 0.2.0 (signed v2+v3, cert SHA-256 ca05397a...06ce08, must stay identical). Audio callbacks must be posted to the main thread before touching WebViews.
 - Desktop UI hook: `app.js refreshStatus` uses `window.platformChecks` when present (Android only).
 
-Since 2026-12-24 the Android app also contains the Buddy assistant (`android/buddy/`, namespace `app.buddy.assistant`, minSdk 30, targetSdk 36, native libs built in CI). Read `docs/buddy-merge-log.md` before changing it.
+The Android app is Voiceo only (no Buddy). Claude cleanup runs in its own Alpine Linux (proot, `android/app/src/main/jniLibs/arm64-v8a/`) with Claude Code installed at first setup (`Linux.kt`, `ClaudeCode.kt`). Native libs are extracted via `packaging.jniLibs.useLegacyPackaging` (not the manifest attribute, AGP refuses that). Integration for other apps: desktop HTTP API on 127.0.0.1 (`api.rs`, `docs/integration.md`) and Android intents `dev.voiceo.action.DICTATE` / `STOP` (`DictateActivity.kt`).
 
 New release key since 2026-12-24 (old one lost): cert SHA-256 `42c943ca...cd7098`, keystore on the user's PC in `~/.voiceo-android/release.jks`, repo secrets set; CI signs releases. The older cert fingerprint above is obsolete.
 
