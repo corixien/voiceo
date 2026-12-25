@@ -510,7 +510,7 @@ addEventListener("resize", moveIndicator);
   applyI18n();
   // the device list takes ~0.5 s to enumerate: fill it in after the page is usable
   const devices = invoke("list_inputs").catch(() => []);
-  bind(); applyI18n(); renderModes(); renderHotkey(); renderPrios(); refreshStatus(); moveIndicator();
+  window.buildKbCard?.(); bind(); applyI18n(); renderModes(); renderHotkey(); renderPrios(); refreshStatus(); moveIndicator();
   devices.then((list) => {
     const sel = $("#mic-select");
     list.forEach((n) => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });

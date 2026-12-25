@@ -68,10 +68,10 @@
     addEventListener("resize", window.moveIndicator);
   });
 
-  // keyboard button settings (Android only)
-  window.addEventListener("DOMContentLoaded", () => {
+  // keyboard button settings (Android only). app.js builds it right before it binds the form fields.
+  window.buildKbCard = () => {
     const sec = document.querySelector("#tab-general");
-    if (!sec) return;
+    if (!sec || document.getElementById("kb-card")) return;
     const card = document.createElement("div");
     card.className = "card";
     card.id = "kb-card";
@@ -96,6 +96,6 @@
     fill();
     card.querySelector("#kb-reset").onclick = () => { __TAURI__.core.invoke("reset_kb_button"); };
     new MutationObserver(fill).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  });
+  };
 
 })();
