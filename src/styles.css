@@ -347,3 +347,15 @@ html:not(.android) [data-only="android"] { display: none !important; }
 .login-state { color: var(--muted); font-size: 13px; }
 .login-state.on { color: var(--ok); }
 .list-hint { padding: 0 24px; margin: 0 0 4px; }
+
+/* phone layout: text rows get the full width, controls go below the text (no two-word lines) */
+html.android .row { gap: 14px; padding: 16px 18px; }
+html.android .row:has(> .r) { flex-direction: column; align-items: stretch; }
+html.android .row:has(> .r) > .r { justify-content: flex-end; flex-wrap: wrap; }
+html.android .row .l small { max-width: none; }
+html.android .row .r input[type="password"], html.android .row .r input[type="text"] { flex: 1 1 auto; min-width: 0; width: 100%; }
+html.android .row.col > .top { flex-direction: column; align-items: stretch; gap: 10px; }
+html.android .row.col > .top .r { max-width: none; flex: none; justify-content: flex-start; flex-wrap: wrap; }
+html.android .row.col > .top .l { flex: none; }
+html.android .row select, html.android .row .cselect { max-width: 100%; }
+
