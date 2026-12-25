@@ -39,7 +39,11 @@ object ClaudeCode {
                 "claude", model,
             ).start()
             thread(isDaemon = true) {
-                BufferedReader(InputStreamReader(proc.inputStream, Charsets.UTF_8)).forEachLine { lines.add(it) }
+                // closing the process ends this read with an IOException: that is the normal end, not a crash
+                try {
+                    BufferedReader(InputStreamReader(proc.inputStream, Charsets.UTF_8)).forEachLine { lines.add(it) }
+                } catch (_: java.io.IOException) {
+                }
                 lines.add(eof)
             }
         }
@@ -71,7 +75,7 @@ object ClaudeCode {
             proc.destroy()
         }
 
-        private fun lastStderr(): String = "Anmeldung prüfen (Claude-Token in den Einstellungen)"
+        private fun lastStderr(): String = "Claude Code beendet. Token und Anmeldung prüfen (Einstellungen)"
     }
 
     /** Cleans up `text`. Null = keep the raw text (empty or runaway answer). Throws IllegalStateException. */
