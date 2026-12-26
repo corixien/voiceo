@@ -2,7 +2,7 @@
 
 > Instruction for Claude: read this whole file first. Then read every file under "Must read before any change". Do not modify anything until you have fully understood the project. Keep this file updated as you work (see "Maintenance rules").
 
-Last updated: 2026-11-30
+Last updated: 2026-12-26
 
 ## 1. What this project is
 Voiceo: voice dictation for Windows 10/11 on Tauri 2 (Rust backend, plain HTML/JS frontend). Hold a hotkey, speak, text is inserted at the cursor. Groq Whisper large-v3 transcribes, an LLM cleans up (punctuation, fillers, modes). Overlay bubble with spectrum bars and the Voi mascot (transparent, click-through, never takes focus). Learns from user corrections via UI Automation. Repo `corixien/voiceo` (public), branch `main`, push directly to `main`, no PRs. User speaks German, informal, mixed with English tech words; UI is DE/EN.
@@ -36,9 +36,13 @@ Run from the repo root (PowerShell). Rust is in `%USERPROFILE%\.cargo\bin`, MSVC
 ## 4b. Android app (`android/`)
 Native Kotlin (no Compose, no NDK, AGP 9.4.1, Gradle 9.8.1, JDK 25 ok, minSdk 29, target 35), package `dev.voiceo.app`. Pieces: `Store` (settings/learned/history JSON, same keys as desktop), `Groq` (port of groq.rs incl. retry; loads `prompt_base.txt` from shared assets, `DEFAULT_VOCAB`/`PRIMER`/mode prompts are duplicated from groq.rs: keep in sync), `Glossary`/`Learn`/`Dsp` (ports of glossary.rs, learn.rs, audio.rs incl. `vad_soft`), `Pipeline`, `Dictation` (process-wide state + listeners), `DictationService` (microphone foreground service: record, pipeline, insert), `VoiceoAccessibilityService` (overlay window of type accessibility-overlay with a WebView, text insertion by ACTION_PASTE with SET_TEXT fallback, edit watcher = port of the former AT-SPI helper, accessibility button), `MainActivity` (WebView with shared `src/index.html`, `android-shim.js` maps Tauri `invoke`/`listen` to `VoiceoBridge`, `mobile.css` = phone layout), `TriggerActivity` (invisible; reached by the launcher shortcut), `DictateTileService`, `KeyboardButton` (key-sized Voi button as accessibility overlay above the IME window; tap = toggle dictation, drag when unlocked; settings `kb_button`, `kb_button_size` dp, `kb_button_locked`, `kb_button_x` fraction, `kb_button_y` dp above keyboard).
 - Shared with desktop via Gradle asset dirs: `src/` (UI, mascot, fonts) and `src-tauri/data/` (glossary, `prompt_base.txt` which `groq.rs` also `include_str!`s).
-- Build/test: `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug`. Release signing: `source ~/.config/voiceo-android/keystore.env` (key never in repo; back it up, losing it breaks updates), `VOICEO_VERSION_NAME/CODE`, `:app:assembleRelease`. Publish: `gh release create android-vX.Y.Z --prerelease <apk>`, then ALWAYS `gh release download` it and compare sha256 with the local file. CI: `.github/workflows/android-release.yml`.
-- Sideloaded APKs hit Android's "restricted settings" for accessibility services: user must allow it (`android/scripts/enable-a11y.sh`). Latest release android-v0.2.1. Previous: 0.2.0 (signed v2+v3, cert SHA-256 ca05397a...06ce08, must stay identical). Audio callbacks must be posted to the main thread before touching WebViews.
+- Build/test: `cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug`. Release signing: `source ~/.config/voiceo-android/keystore.env` (key never in repo; back it up, losing it breaks updates), `VOICEO_VERSION_NAME/CODE`, `:app:assembleRelease` (on 2026-12-26 `keystore.env` was missing on the PC, so no signed APK could be built locally; CI can). Publish: `gh release create android-vX.Y.Z --prerelease <apk>`, then ALWAYS `gh release download` it and compare sha256 with the local file. CI: `.github/workflows/android-release.yml`.
+- Sideloaded APKs hit Android's "restricted settings" for accessibility services: user must allow it (`android/scripts/enable-a11y.sh`). Latest release tag android-v0.5.18 (2026-12-25; does not have `insert`/`cancel`/`transcribe` yet). Older: 0.2.0 (signed v2+v3, cert SHA-256 ca05397a...06ce08, must stay identical). Audio callbacks must be posted to the main thread before touching WebViews.
 - Desktop UI hook: `app.js refreshStatus` uses `window.platformChecks` when present (Android only).
+
+Interface options (2026-12-25, details in `docs/integration.md`): `insert=false` (HTTP body / intent extra) returns the text without inserting, copying or learning; `POST /v1/cancel` / `dev.voiceo.action.CANCEL` drop a recording untranscribed; `DictateActivity` works over the lock screen.
+
+Transcribe only (2026-12-26): the caller records and shows the audio itself, Voiceo only recognizes. Desktop `POST /v1/transcribe` (WAV body, PCM16 mono 16 kHz, max 10 MB, `Content-Type: audio/wav`), Android exported ContentProvider `dev.voiceo.app.transcribe` (`TranscribeProvider.kt`, `call("ping"|"transcribe")`). Eddie (the user's assistant, repo `eddie-assistant`) uses Voiceo as speech input and is built against exactly this contract (`docs/integration.md`): do not change names or types without changing Eddie.
 
 The Android app is Voiceo only (no Buddy). Claude cleanup runs in its own Alpine Linux (proot, `android/app/src/main/jniLibs/arm64-v8a/`) with Claude Code installed at first setup (`Linux.kt`, `ClaudeCode.kt`). Native libs are extracted via `packaging.jniLibs.useLegacyPackaging` (not the manifest attribute, AGP refuses that). Integration for other apps: desktop HTTP API on 127.0.0.1 (`api.rs`, `docs/integration.md`) and Android intents `dev.voiceo.action.DICTATE` / `STOP` (`DictateActivity.kt`).
 
@@ -56,12 +60,23 @@ New release key since 2026-12-24 (old one lost): cert SHA-256 `42c943ca...cd7098
 - `src-tauri/target/` is large and gitignored; safe to `cargo clean`.
 - Never print `settings.json` contents (API key). Remove test entries from the user's `learned.json`/`history.json` after tests.
 
+- `insert` is fixed when a recording starts (`Recording.insert` in main.rs, `DictationService.insert`); joining callers never change it. A retry keeps it.
+- The transcribe path never emits state events or the STATE broadcast (`groq::quietly` silences retry texts), never opens the mic or overlay, never types or copies; it only writes history. Keep `audio::from_wav` and `Dsp.fromWav` in step. `Content-Type: audio/wav` is required on the desktop on purpose: it forces a CORS preflight, so web pages can't use it.
+- Every way a dictation can end on Android must call `Dictation.result` exactly once, or a waiting `DictateActivity` hangs. Delayed "idle" goes through `Dictation.idleAfter` so it can't hit a newer dictation.
+- `DictateActivity` is `singleInstance`: STOP/CANCEL sent while it waits arrive in `onNewIntent`. It starts the microphone service in `onPostResume` (needs a visible activity). It covers the caller, so a tap stops when `insert=false` or locked.
+
 ## 6. Current state
-Windows port done (2026-11-30): hotkey hook, SendInput insertion, arboard clipboard, UI Automation learning, overlay placement on the primary screen, autostart minimized, single instance, NSIS installer. The Linux code is gone. Not yet verified in this session: learning via UI Automation in real apps, overlay look on the user's monitor setup, Groq round trip with the user's own key (the key is not on this machine and has to be entered in the app).
+Windows port done (2026-11-30): hotkey hook, SendInput insertion, arboard clipboard, UI Automation learning, overlay placement on the primary screen, autostart minimized, single instance, NSIS installer. The Linux code is gone. Not yet verified in this session: learning via UI Automation in real apps, overlay look on the user's monitor setup, Groq round trip with the user's own key on Android.
 
 Backtest results (word error rate, lower is better; 48 TTS utterances, clean + noisy) from the Linux era, configuration ported to Rust: tuning set end-to-end old 12.1, new 4.7; hold-out set old 9.8, new 5.7. `llm_model=qwen/qwen3.8-27b`, `BASE_PROMPT` = P1 (`tools/eval/prompts.py`).
 
+2026-12-25, `insert`/`cancel`/lock screen: `cargo check`, `cargo test`, Android unit tests and `assembleDebug` pass. NOT run with a microphone or on the phone.
+
+2026-12-26, transcribe: `cargo test` (14) and Android unit tests (13) pass, `assembleDebug` passes. Desktop: one real round trip with a synthetic TTS WAV through the route and the user's configuration worked (about 2 s). NOT run: the installed app, the Android provider on a device or emulator (none set up).
+
 ## 7. Next steps
+0. Transcribe on the phone: install a build with it, then `ping` and `transcribe` from Eddie (first call after a pause, with Claude cleanup). Note the provider is open to every app and spends the configured keys.
+   Test with mic. PC (new build): `dictate` with `{"insert":false}` with a text editor focused (nothing typed, clipboard unchanged), without body (types as before), joined onto a hotkey dictation, `cancel`. Phone (install a build with these changes first): DICTATE from Eddie with `insert=false` and default; tap/notification stop; STOP and CANCEL intents; over the lock screen (does the microphone service start, is the result delivered, screen stays on); "nothing spoken" returns RESULT_CANCELED.
 1. Test the installed app end to end: dictation in Notepad, a browser text field, and an Electron app; check that learning picks up an edit.
 2. Offline language packs (user asked): not implemented. Option: `whisper-rs` + downloadable ggml model as offline fallback when Groq is rate-limited. Ask the user before building it.
 3. Android: test on the phone once the user allows it (see 4b), fix what breaks, then publish stable release.

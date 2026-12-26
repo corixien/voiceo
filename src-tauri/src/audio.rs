@@ -328,3 +328,49 @@ pub fn to_wav(samples: &[f32]) -> Result<Vec<u8>, String> {
     }
     Ok(cur.into_inner())
 }
+
+/// Reads a recording another program made: WAV, PCM 16 bit, mono, 16 kHz.
+pub fn from_wav(bytes: &[u8]) -> Result<Vec<f32>, String> {
+    const WANTED: &str = "Erwartet wird WAV: PCM 16 Bit, mono, 16 kHz";
+    let mut r = hound::WavReader::new(Cursor::new(bytes)).map_err(|_| WANTED.to_string())?;
+    let spec = r.spec();
+    let pcm16 = spec.sample_format == hound::SampleFormat::Int && spec.bits_per_sample == 16;
+    if !pcm16 || spec.channels != 1 || spec.sample_rate != TARGET_RATE {
+        return Err(WANTED.into());
+    }
+    r.samples::<i16>().map(|s| s.map(|v| v as f32 / 32768.0).map_err(|_| WANTED.to_string())).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wav(channels: u16, sample_rate: u32) -> Vec<u8> {
+        let spec = hound::WavSpec { channels, sample_rate, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
+        let mut cur = Cursor::new(Vec::<u8>::new());
+        let mut w = hound::WavWriter::new(&mut cur, spec).unwrap();
+        for _ in 0..channels * 10 {
+            w.write_sample(100i16).unwrap();
+        }
+        w.finalize().unwrap();
+        cur.into_inner()
+    }
+
+    #[test]
+    fn reads_the_wav_it_writes() {
+        let back = from_wav(&to_wav(&[0.0, 0.5, -0.5]).unwrap()).unwrap();
+        assert_eq!(back.len(), 3);
+        assert!((back[1] - 0.5).abs() < 0.001 && (back[2] + 0.5).abs() < 0.001);
+    }
+
+    #[test]
+    fn rejects_every_other_format() {
+        assert!(from_wav(&wav(1, 16_000)).is_ok());
+        assert!(from_wav(&wav(2, 16_000)).is_err());
+        assert!(from_wav(&wav(1, 44_100)).is_err());
+        assert!(from_wav(b"not a wav file").is_err());
+        assert!(from_wav(b"").is_err());
+        let cut = to_wav(&[0.5; 100]).unwrap();
+        assert!(from_wav(&cut[..cut.len() - 50]).is_err());
+    }
+}

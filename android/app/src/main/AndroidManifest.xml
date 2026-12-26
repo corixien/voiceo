@@ -46,7 +46,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Interface for other apps (docs/integration.md): dictate and get the text back, or stop -->
+        <!-- Interface for other apps (docs/integration.md): dictate and get the text back, stop or cancel -->
         <activity
             android:name=".DictateActivity"
             android:exported="true"
@@ -63,8 +63,17 @@
                 <action android:name="dev.voiceo.action.STOP" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="dev.voiceo.action.CANCEL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
+        <!-- speech to text for apps that record themselves (docs/integration.md): no UI, no microphone -->
+        <provider
+            android:name=".TranscribeProvider"
+            android:authorities="dev.voiceo.app.transcribe"
+            android:exported="true" />
 
         <service
             android:name=".DictationService"

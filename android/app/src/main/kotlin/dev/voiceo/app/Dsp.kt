@@ -110,4 +110,32 @@ object Dsp {
         out.write("data".toByteArray()); le32(data.size); out.write(data)
         return out.toByteArray()
     }
+
+    /** Reads a recording another app made: WAV, PCM 16 bit, mono, 16 kHz. Port of audio.rs from_wav. */
+    fun fromWav(wav: ByteArray): FloatArray {
+        fun bad(): Nothing = throw IllegalArgumentException("Erwartet wird WAV: PCM 16 Bit, mono, 16 kHz")
+        fun tag(at: Int) = String(wav, at, 4, Charsets.US_ASCII)
+        fun le16(at: Int) = (wav[at].toInt() and 0xff) or ((wav[at + 1].toInt() and 0xff) shl 8)
+        fun le32(at: Int) = le16(at) or (le16(at + 2) shl 16)
+        if (wav.size < 12 || tag(0) != "RIFF" || tag(8) != "WAVE") bad()
+        var at = 12
+        var formatSeen = false
+        while (at <= wav.size - 8) {
+            val size = le32(at + 4)
+            val start = at + 8
+            if (size < 0 || size > wav.size - start) bad()
+            if (tag(at) == "fmt ") {
+                if (size < 16) bad()
+                // 0xFFFE = "extensible": the real format is the first two bytes of the sub-format
+                val pcm = le16(start) == 1 || (le16(start) == 0xFFFE && size >= 40 && le16(start + 24) == 1)
+                if (!pcm || le16(start + 2) != 1 || le32(start + 4) != RATE || le16(start + 14) != 16) bad()
+                formatSeen = true
+            } else if (tag(at) == "data") {
+                if (!formatSeen || size % 2 != 0) bad()
+                return FloatArray(size / 2) { le16(start + 2 * it).toShort() / 32768f }
+            }
+            at = start + size + (size and 1) // chunks are padded to an even length
+        }
+        bad()
+    }
 }

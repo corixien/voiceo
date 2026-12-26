@@ -22,7 +22,23 @@ pub static NOTIFY: OnceLock<Box<dyn Fn(&str) + Send + Sync>> = OnceLock::new();
 const RETRY_BUDGET: Duration = Duration::from_secs(80);
 const RETRY_MAX: u32 = 9;
 
+thread_local! {
+    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` without retry status texts, for requests that must not show up in the overlay or the event
+/// streams.
+pub fn quietly<T>(f: impl FnOnce() -> T) -> T {
+    let before = QUIET.replace(true);
+    let out = f();
+    QUIET.set(before);
+    out
+}
+
 fn notify(msg: &str) {
+    if QUIET.get() {
+        return;
+    }
     if let Some(f) = NOTIFY.get() {
         f(msg);
     }

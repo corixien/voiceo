@@ -32,10 +32,20 @@ const OVERLAY_H: f64 = 173.0;
 /// distance of the overlay from the bottom edge of the work area (logical px)
 const OVERLAY_LIFT: f64 = 0.0;
 
+/// The running recording and what happens to its text. Whoever starts it decides; a caller that
+/// joins it later changes nothing.
+struct Recording {
+    recorder: audio::Recorder,
+    /// false = the text only goes back to the caller: no typing, no clipboard, no learn watcher
+    insert: bool,
+}
+
 pub struct AppState {
     settings: Mutex<Settings>,
     dir: PathBuf,
-    recorder: Mutex<Option<audio::Recorder>>,
+    recorder: Mutex<Option<Recording>>,
+    /// held while a recording starts or is cancelled
+    starting: Mutex<()>,
     busy: AtomicBool,
     hook: AtomicBool,
     history: Mutex<Vec<HistoryItem>>,
@@ -43,7 +53,8 @@ pub struct AppState {
     /// corrections waiting for the user's yes/no ("als Regel merken?"); never stored as rules by themselves
     suggestions: Mutex<Vec<(String, String)>>,
     last_text: Mutex<String>,
-    failed: Mutex<Option<(Vec<f32>, u32)>>,
+    /// audio, sample rate and `insert` of a dictation that failed, for "retry" in the tray
+    failed: Mutex<Option<(Vec<f32>, u32, bool)>>,
     watcher: Mutex<Option<watch::Watcher>>,
     http: reqwest::blocking::Client,
 }
@@ -212,8 +223,11 @@ fn apply_autostart(app: &AppHandle, on: bool) {
     let _ = if on { al.enable() } else { al.disable() };
 }
 
-fn start_recording(app: &AppHandle) {
+fn start_recording(app: &AppHandle, insert: bool) {
     let st = app.state::<AppState>();
+    // One start at a time: opening the microphone takes a moment, and a second start in that window
+    // (hotkey and HTTP API) would replace the running recording together with its `insert`.
+    let _starting = st.starting.lock().unwrap();
     if st.busy.load(Ordering::SeqCst) || st.recorder.lock().unwrap().is_some() {
         return;
     }
@@ -231,8 +245,8 @@ fn start_recording(app: &AppHandle) {
         w.flush();
     }
     match audio::start(app.clone(), s.max_seconds, s.input_device.clone(), s.input_gain) {
-        Ok(rec) => {
-            *st.recorder.lock().unwrap() = Some(rec);
+        Ok(recorder) => {
+            *st.recorder.lock().unwrap() = Some(Recording { recorder, insert });
             if s.overlay {
                 show_overlay(app);
             }
@@ -251,7 +265,7 @@ fn start_recording(app: &AppHandle) {
 
 fn stop_recording(app: &AppHandle) {
     let st = app.state::<AppState>();
-    let Some(rec) = st.recorder.lock().unwrap().take() else { return };
+    let Some(Recording { recorder: rec, insert }) = st.recorder.lock().unwrap().take() else { return };
     let too_short = rec.started.elapsed().as_millis() < MIN_RECORDING_MS;
     let result = rec.stop();
     if too_short {
@@ -269,12 +283,63 @@ fn stop_recording(app: &AppHandle) {
             return;
         }
     };
-    process_audio(app, samples, rate);
+    process_audio(app, samples, rate, insert);
+}
+
+/// Throws the running recording away: nothing is transcribed. False when nothing was recording
+/// (a dictation that is already being processed can't be cancelled).
+fn cancel_recording(app: &AppHandle) -> bool {
+    let st = app.state::<AppState>();
+    let running = {
+        let _starting = st.starting.lock().unwrap(); // a start still opening the microphone finishes first
+        st.recorder.lock().unwrap().take()
+    };
+    let Some(running) = running else { return false };
+    let _ = running.recorder.stop();
+    api::finish(Err("Abgebrochen".into()));
+    emit_state(app, "idle", None);
+    hide_overlay_later(app, 0);
+    true
+}
+
+fn add_history(app: &AppHandle, raw: String, text: String, t0: Instant) {
+    let st = app.state::<AppState>();
+    let (mode, limit) = {
+        let s = st.settings.lock().unwrap();
+        (s.mode.clone(), s.history_limit)
+    };
+    let item = HistoryItem {
+        ts: SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
+        raw,
+        text,
+        mode,
+        ms: t0.elapsed().as_millis() as u64,
+    };
+    {
+        let mut h = st.history.lock().unwrap();
+        h.insert(0, item);
+        h.truncate(limit.max(1));
+        config::save_history(&st.history_path(), &h);
+    }
+    let _ = app.emit("voiceo://history", ());
+}
+
+/// A recording another program made itself (POST /v1/transcribe): the same recognition, cleanup and
+/// dictionary as a dictation. No microphone, no overlay, no state events, nothing typed or copied, and a
+/// running dictation is not touched. Returns (raw, text).
+fn transcribe_recording(app: &AppHandle, samples: Vec<f32>) -> Result<(String, String), String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    let t0 = Instant::now();
+    let (raw, text, _warn) = groq::quietly(|| recognize(&st, &s, &samples, audio::TARGET_RATE))?;
+    *st.last_text.lock().unwrap() = text.clone();
+    add_history(app, raw.clone(), text.clone(), t0);
+    Ok((raw, text))
 }
 
 /// Runs transcription + cleanup + insertion on a worker thread. On transient Groq/network
 /// failures the audio is kept so the user can retry from the tray without speaking again.
-fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
+fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32, insert: bool) {
     let st = app.state::<AppState>();
     st.busy.store(true, Ordering::SeqCst);
     emit_state(app, "thinking", None);
@@ -282,30 +347,12 @@ fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
     std::thread::spawn(move || {
         let t0 = Instant::now();
         let backup = samples.clone();
-        let res = run_pipeline(&app, samples, rate);
+        let res = run_pipeline(&app, samples, rate, insert);
         let st = app.state::<AppState>();
         match res {
             Ok(Some((raw, text, warn))) => {
-                let raw_for_api = raw.clone();
-                let (mode, limit) = {
-                    let s = st.settings.lock().unwrap();
-                    (s.mode.clone(), s.history_limit)
-                };
-                let item = HistoryItem {
-                    ts: SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
-                    raw,
-                    text: text.clone(),
-                    mode,
-                    ms: t0.elapsed().as_millis() as u64,
-                };
-                {
-                    let mut h = st.history.lock().unwrap();
-                    h.insert(0, item);
-                    h.truncate(limit.max(1));
-                    config::save_history(&st.history_path(), &h);
-                }
-                let _ = app.emit("voiceo://history", ());
-                api::finish(Ok((raw_for_api, text.clone())));
+                add_history(&app, raw.clone(), text.clone(), t0);
+                api::finish(Ok((raw, text.clone())));
                 st.busy.store(false, Ordering::SeqCst);
                 match warn {
                     Some(w) => emit_state(&app, "error", Some(&w)),
@@ -323,7 +370,7 @@ fn process_audio(app: &AppHandle, samples: Vec<f32>, rate: u32) {
                 eprintln!("pipeline error: {e}");
                 st.busy.store(false, Ordering::SeqCst);
                 let msg = if groq::is_transient(&e) {
-                    *st.failed.lock().unwrap() = Some((backup, rate));
+                    *st.failed.lock().unwrap() = Some((backup, rate, insert));
                     "Dienst nicht erreichbar. Tray: Letztes Diktat wiederholen".to_string()
                 } else {
                     e
@@ -395,16 +442,10 @@ const HALLUCINATIONS: &[&str] = &[
     "subscribe to",
 ];
 
+/// Audio -> speech-to-text -> cleanup -> learned corrections. Nothing is delivered or stored.
 /// Returns (raw, final text, optional warning).
-fn run_pipeline(
-    app: &AppHandle,
-    samples: Vec<f32>,
-    rate: u32,
-) -> Result<Option<(String, String, Option<String>)>, String> {
-    let st = app.state::<AppState>();
-    let s = st.settings.lock().unwrap().clone();
-
-    let mut pcm = audio::resample(&samples, rate);
+fn recognize(st: &AppState, s: &Settings, samples: &[f32], rate: u32) -> Result<(String, String, Option<String>), String> {
+    let mut pcm = audio::resample(samples, rate);
     let peak = audio::peak(&pcm);
     hotkey::diag(&format!("recorded {:.1}s, peak {peak:.4}", pcm.len() as f32 / 16_000.0));
     if peak < s.silence_threshold {
@@ -431,7 +472,7 @@ fn run_pipeline(
         }
     }
     terms.reverse(); // newest first: the prompt budget favors recent terms
-    let raw = transcribe_chain(&st.http, &s, wav, &terms)?;
+    let raw = transcribe_chain(&st.http, s, wav, &terms)?;
     hotkey::diag(&format!("transcribed {} chars", raw.chars().count()));
     let lower = raw.to_lowercase();
     if raw.is_empty() || groq::is_prompt_echo(&raw) || (raw.chars().count() < 90 && HALLUCINATIONS.iter().any(|h| lower.contains(h))) {
@@ -444,9 +485,9 @@ fn run_pipeline(
     if s.cleanup && s.mode != "raw" && words >= s.min_words_cleanup {
         let hints = glossary::candidates(&raw, &terms);
         // the chat's system prompt is the mode only; hints and terms go with every dictation
-        if let Some(system) = groq::build_system(&s, &[], &[]) {
+        if let Some(system) = groq::build_system(s, &[], &[]) {
             let context = groq::context_block(&hints, &terms);
-            let (out, err) = cleanup_chain(&st.http, &s, &system, &context, &raw, &hints, &terms);
+            let (out, err) = cleanup_chain(&st.http, s, &system, &context, &raw, &hints, &terms);
             match out {
                 Some(t) => text = t,
                 None => {
@@ -460,8 +501,25 @@ fn run_pipeline(
     }
 
     text = learn::apply(&text, &learned);
+    Ok((raw, text, warn))
+}
+
+/// A dictation: recognize, then deliver. Returns (raw, final text, optional warning). With `insert` false
+/// the text is not delivered anywhere.
+fn run_pipeline(
+    app: &AppHandle,
+    samples: Vec<f32>,
+    rate: u32,
+    insert: bool,
+) -> Result<Option<(String, String, Option<String>)>, String> {
+    let st = app.state::<AppState>();
+    let s = st.settings.lock().unwrap().clone();
+    let (raw, text, warn) = recognize(&st, &s, &samples, rate)?;
     *st.last_text.lock().unwrap() = text.clone();
 
+    if !insert {
+        return Ok(Some((raw, text, warn)));
+    }
     let deliver_warn = output::deliver(&s, &text)?;
     if s.auto_learn {
         if let Some(w) = st.watcher.lock().unwrap().as_ref() {
@@ -480,11 +538,11 @@ fn on_hotkey(app: &AppHandle, pressed: bool) {
             if recording {
                 stop_recording(app)
             } else {
-                start_recording(app)
+                start_recording(app, true)
             }
         }
         ("toggle", false) => {}
-        (_, true) => start_recording(app),
+        (_, true) => start_recording(app, true),
         (_, false) => stop_recording(app),
     }
 }
@@ -724,6 +782,7 @@ fn main() {
                 settings: Mutex::new(settings),
                 dir,
                 recorder: Mutex::new(None),
+                starting: Mutex::new(()),
                 busy: AtomicBool::new(false),
                 hook: AtomicBool::new(false),
                 history: Mutex::new(history),
@@ -812,11 +871,11 @@ fn main() {
                     "retry" => {
                         let st = app.state::<AppState>();
                         let failed = st.failed.lock().unwrap().take();
-                        if let Some((samples, rate)) = failed {
+                        if let Some((samples, rate, insert)) = failed {
                             if st.settings.lock().unwrap().overlay {
                                 show_overlay(app);
                             }
-                            process_audio(app, samples, rate);
+                            process_audio(app, samples, rate, insert);
                         }
                     }
                     "quit" => app.exit(0),

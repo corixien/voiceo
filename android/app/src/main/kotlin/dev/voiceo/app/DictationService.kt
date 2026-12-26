@@ -29,6 +29,7 @@ class DictationService : Service() {
     private var buf = FloatArray(Dsp.RATE * 30)
     private var len = 0
     private var startedAt = 0L
+    private var insert = true   // of the current recording; a caller that joins it changes nothing
 
     override fun onBind(i: Intent?): IBinder? = null
 
@@ -43,8 +44,9 @@ class DictationService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> startRecording()
+            ACTION_START -> startRecording(intent.getBooleanExtra(Dictation.EXTRA_INSERT, true))
             ACTION_STOP -> stopRecording()
+            ACTION_CANCEL -> cancelRecording()
             ACTION_RETRY -> retryFailed()
             else -> stopSelf()
         }
@@ -69,10 +71,16 @@ class DictationService : Service() {
         ServiceCompat.startForeground(this, 1, notification(text), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         true
     } catch (e: Exception) {
-        Dictation.emit("error", "Mikrofon nicht verfügbar: ${e.message}")
-        Dictation.postDelayed(3500) { Dictation.emit("idle") }
-        stopSelf()
+        fail("Mikrofon nicht verfügbar: ${e.message}")
         false
+    }
+
+    /** The dictation could not even record. */
+    private fun fail(message: String) {
+        Dictation.emit("error", message)
+        Dictation.result(null, message)
+        Dictation.idleAfter(3500)
+        stopSelf()
     }
 
     private fun vibrate(ms: Long) {
@@ -80,20 +88,20 @@ class DictationService : Service() {
         v.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
-    private fun startRecording() {
+    private fun startRecording(insert: Boolean) {
         if (recording) return
+        Dictation.begin()
         if (!goForeground("Hört zu …")) return
         val minBuf = AudioRecord.getMinBufferSize(Dsp.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = try {
             AudioRecord(MediaRecorder.AudioSource.MIC, Dsp.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, Dsp.RATE / 2))
         } catch (e: SecurityException) {
-            Dictation.emit("error", "Mikrofon-Berechtigung fehlt"); stopSelf(); return
+            fail("Mikrofon-Berechtigung fehlt"); return
         }
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
-            rec.release(); Dictation.emit("error", "Mikrofon nicht verfügbar")
-            Dictation.postDelayed(3500) { Dictation.emit("idle") }; stopSelf(); return
+            rec.release(); fail("Mikrofon nicht verfügbar"); return
         }
-        len = 0; startedAt = System.currentTimeMillis(); recording = true
+        len = 0; startedAt = System.currentTimeMillis(); recording = true; this.insert = insert
         Dictation.emit("listening")
         vibrate(25)
         Thread { runCatching { Pipeline.prewarm(this, store) } }.start()
@@ -129,49 +137,69 @@ class DictationService : Service() {
         recording = false
         vibrate(15)
         val t0 = startedAt
+        val insert = this.insert
         Thread {
             thread?.join(1500)
             val samples = buf.copyOf(len)
             if (System.currentTimeMillis() - t0 < MIN_RECORDING_MS || samples.size < Dsp.RATE / 3) {
-                Dictation.emit("idle"); finish(); return@Thread
+                Dictation.emit("idle"); Dictation.result(null, "Aufnahme zu kurz"); finish(); return@Thread
             }
-            process(samples, t0)
+            process(samples, t0, insert)
         }.start()
+    }
+
+    /** Throws the recording away: nothing is transcribed. Once it is being processed, nothing happens. */
+    private fun cancelRecording() {
+        if (!recording) { if (!Dictation.active) stopSelf(); return }
+        recording = false
+        thread?.join(500) // the recording thread must be gone before a new recording reuses the buffer
+        vibrate(15)
+        Dictation.emit("idle")
+        Dictation.result(null, "Abgebrochen")
+        finish()
     }
 
     private fun retryFailed() {
         val samples = Dictation.failedSamples
         if (samples == null || Dictation.state != "idle") { stopSelf(); return }
         Dictation.failedSamples = null
+        Dictation.begin()
         if (!goForeground("Verarbeite …")) return
-        Thread { process(samples, System.currentTimeMillis()) }.start()
+        val insert = Dictation.failedInsert
+        Thread { process(samples, System.currentTimeMillis(), insert) }.start()
     }
 
-    private fun process(samples: FloatArray, t0: Long) {
+    private fun process(samples: FloatArray, t0: Long, insert: Boolean) {
         Dictation.emit("thinking")
         try {
             val out = Pipeline.run(this, store, groq, samples)
-            if (out == null) { Dictation.emit("idle"); return }
+            if (out == null) { Dictation.emit("idle"); Dictation.result(null, "Keine Sprache erkannt"); return }
             val s = store.settings()
             store.addHistory(out.raw, out.text, s.optString("mode"), System.currentTimeMillis() - t0, s.optInt("history_limit", 100))
-            val warn = deliver(out.text, s)
-            if (warn != null) { Dictation.emit("error", warn); Dictation.postDelayed(3500) { Dictation.emit("idle") } }
-            else if (out.warn != null) { Dictation.emit("error", out.warn); Dictation.postDelayed(3500) { Dictation.emit("idle") } }
-            else { Dictation.emit("done", out.text); Dictation.postDelayed(1100) { Dictation.emit("idle") } }
+            // insert=false: the text only goes back to the caller, nothing is inserted, copied or watched
+            val warn = (if (insert) deliver(out.text, s) else null) ?: out.warn
+            if (warn != null) Dictation.emit("error", warn) else Dictation.emit("done", out.text)
+            Dictation.result(out.text, warn)
+            Dictation.idleAfter(if (warn != null) 3500 else 1100)
         } catch (e: Groq.ApiError) {
             val msg = e.message ?: "Fehler"
             if (Groq.isTransient(msg)) {
                 Dictation.failedSamples = samples
+                Dictation.failedInsert = insert
                 notifyRetry()
-                Dictation.emit("error", "Groq nicht erreichbar. Benachrichtigung: Wiederholen")
-            } else Dictation.emit("error", msg)
-            Dictation.postDelayed(4500) { Dictation.emit("idle") }
+                processingFailed("Groq nicht erreichbar. Benachrichtigung: Wiederholen")
+            } else processingFailed(msg)
         } catch (e: Exception) {
-            Dictation.emit("error", e.message ?: e.javaClass.simpleName)
-            Dictation.postDelayed(4500) { Dictation.emit("idle") }
+            processingFailed(e.message ?: e.javaClass.simpleName)
         } finally {
             finish()
         }
+    }
+
+    private fun processingFailed(message: String) {
+        Dictation.emit("error", message)
+        Dictation.result(null, message)
+        Dictation.idleAfter(4500)
     }
 
     /** Inserts via the accessibility service; falls back to the clipboard. Returns a warning or null. */
@@ -208,13 +236,14 @@ class DictationService : Service() {
     }
 
     override fun onDestroy() {
-        recording = false
+        if (recording) { recording = false; Dictation.emit("idle"); Dictation.result(null, "Abgebrochen") }
         super.onDestroy()
     }
 
     companion object {
         const val ACTION_START = "dev.voiceo.app.START"
         const val ACTION_STOP = "dev.voiceo.app.STOP"
+        const val ACTION_CANCEL = "dev.voiceo.app.CANCEL"
         const val ACTION_RETRY = "dev.voiceo.app.RETRY"
         const val CHANNEL = "dictation"
         const val MIN_RECORDING_MS = 300L

@@ -8,7 +8,7 @@ import java.io.File
 /** Same JSON files and keys as the desktop app (settings.json, learned.json, history.json). */
 class Store(ctx: Context) {
     private val dir: File = ctx.filesDir
-    private val lock = Any()
+    private val lock = LOCK // shared: the service, the settings screen and the provider have their own Store
 
     private val settingsFile get() = File(dir, "settings.json")
     private val learnedFile get() = File(dir, "learned.json")
@@ -88,6 +88,8 @@ class Store(ctx: Context) {
     fun clearHistory() = synchronized(lock) { historyFile.writeText("[]") }
 
     companion object {
+        private val LOCK = Any()
+
         /** Priority list with every id enabled, top first. */
         private fun providerOrder(vararg ids: String): JSONArray =
             JSONArray().also { a -> ids.forEach { a.put(JSONObject().put("id", it).put("enabled", true)) } }
