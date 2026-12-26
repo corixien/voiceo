@@ -155,7 +155,8 @@ const { ok, text, error } = await r.json();
 
 ### Auf dem Handy
 
-ContentProvider `content://dev.voiceo.app.transcribe`, ohne Berechtigung, nur `call`:
+ContentProvider `content://dev.voiceo.app.transcribe`, nur `call`. Nutzen darf ihn nur Eddie (`app.eddie.assistant`), weil jeder
+Aufruf dein Groq- bzw. Claude-Kontingent verbraucht; weitere Apps gehören in `TranscribeProvider.CALLERS`.
 
 | Aufruf | Antwort (`Bundle`) |
 |---|---|
@@ -179,8 +180,8 @@ Sekunden länger dauern, weil Claude Code erst starten muss.
 ## Grenzen
 
 - Die Schnittstelle ist nur lokal. Es gibt keine Anmeldung: wer auf dem PC oder Handy Zugriff hat, kann diktieren lassen.
-- Das gilt auch fürs Transkribieren: Jede App auf dem Handy und jedes Programm am PC kann Audio einschicken und
-  verbraucht dabei die eingerichteten API-Zugänge (Groq, Deepgram, Claude).
+- Das gilt auch fürs Transkribieren am PC: Jedes Programm kann Audio einschicken und verbraucht dabei die
+  eingerichteten API-Zugänge (Groq, Deepgram, Claude). Am Handy darf das nur Eddie.
 - Audio wird nicht herausgegeben, nur der Pegel und die Frequenzbänder.
 - Der Text eines Diktats ist nicht nur für den Aufrufer sichtbar (anders beim Transkribieren): Der Zustand `done` trägt ihn auch in `/v1/events` (jedes Programm
   am PC) und im Broadcast `dev.voiceo.event.STATE` (jede App am Handy), auch bei `insert: false`.

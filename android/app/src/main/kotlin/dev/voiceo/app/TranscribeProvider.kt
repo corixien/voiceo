@@ -14,7 +14,7 @@ import java.io.InputStream
  * Speech to text for other apps that record and show the audio themselves (docs/integration.md):
  * ContentResolver.call on content://dev.voiceo.app.transcribe. The same recognition, cleanup and dictionary
  * as a dictation, but no activity, overlay, microphone, broadcast, insertion or clipboard: the text only
- * goes back to the caller.
+ * goes back to the caller. Only the apps in [CALLERS] may use it, because every call spends the user's quota.
  */
 class TranscribeProvider : ContentProvider() {
     private val store by lazy { Store(context!!) }
@@ -22,17 +22,21 @@ class TranscribeProvider : ContentProvider() {
     override fun onCreate() = true
 
     /** Blocks until the answer is there (callers must not call it on their main thread). */
-    override fun call(method: String, arg: String?, extras: Bundle?): Bundle = when (method) {
-        "ping" -> Bundle().apply {
-            putBoolean("ok", true)
-            putStringArray("features", arrayOf("transcribe"))
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+        // the system checks callingPackage against the caller's UID
+        if (callingPackage !in CALLERS) return failure("Diese App darf Voiceo nicht nutzen")
+        return when (method) {
+            "ping" -> Bundle().apply {
+                putBoolean("ok", true)
+                putStringArray("features", arrayOf("transcribe"))
+            }
+            "transcribe" -> try {
+                transcribe(extras)
+            } catch (e: Exception) {
+                failure(e.message ?: e.javaClass.simpleName)
+            }
+            else -> failure("Unbekannte Methode: $method")
         }
-        "transcribe" -> try {
-            transcribe(extras)
-        } catch (e: Exception) {
-            failure(e.message ?: e.javaClass.simpleName)
-        }
-        else -> failure("Unbekannte Methode: $method")
     }
 
     private fun transcribe(extras: Bundle?): Bundle {
@@ -66,6 +70,7 @@ class TranscribeProvider : ContentProvider() {
 
     companion object {
         const val MAX_BYTES = 10 * 1024 * 1024
+        val CALLERS = setOf("app.eddie.assistant")
     }
 }
 
