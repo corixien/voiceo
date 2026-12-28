@@ -87,25 +87,23 @@
     const a = (i / BLOB_N) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
     return [Math.sign(c) * Math.pow(Math.abs(c), 0.3), Math.sign(sn) * Math.pow(Math.abs(sn), 0.3)];
   });
-  // Sucker: the camera cutout pulls every part of the bubble at the same speed. Parts closest to the hole
-  // start first and arrive first; the far edges follow, so the body stretches and bunches up on the way.
-  // Each path curls a little round the cutout. The mascot sits on the bubble and goes through the same field.
+  // Vortex: the camera cutout pulls the bubble in like water down a drain. Every part turns round the hole
+  // while it shrinks towards it; the parts closest to the hole start first. The mascot sits on the bubble
+  // and turns with the same field.
   const smooth01 = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
-  const SUCK_LAG = 0.3, CURL = 0.6;
-  function sucker(px, py, s, hx, hy, dmax) {
+  function vortex(px, py, s, hx, hy, dmax) {
     const dx = px - hx, dy = py - hy;
     const d = Math.hypot(dx, dy);
     if (d < 1e-3) return [hx, hy];
-    const ds = SUCK_LAG * d / dmax;                               // near parts start earlier
-    const tau = Math.min(1, Math.max(0, (s - ds) / (1 - SUCK_LAG)));
-    const r = d - Math.min(d, dmax * tau);                       // same speed for every part
-    const side = dx > 0 ? 1 : dx < 0 ? -1 : 0;
-    const ang = Math.atan2(dy, dx) + side * CURL * Math.sin(Math.PI * tau);   // curls round the cutout
+    const ds = 0.35 * d / dmax;                                  // near parts start earlier
+    const tau = Math.min(1, Math.max(0, (s - ds) / 0.65));
+    const r = d * (1 - tau);                                     // shrinks towards the hole
+    const ang = Math.atan2(dy, dx) + 2.4 * smooth01(tau);        // turns round the hole while it goes in
     return [hx + r * Math.cos(ang), hy + r * Math.sin(ang)];
   }
   function blobPoints(s, hx, hy, restCy) {
     const dmax = Math.hypot(BW / 2, restCy + BH / 2 - hy);
-    return BLOB_UV.map(([u, v]) => sucker(hx + u * BW / 2, restCy + v * BH / 2, s, hx, hy, dmax));
+    return BLOB_UV.map(([u, v]) => vortex(hx + u * BW / 2, restCy + v * BH / 2, s, hx, hy, dmax));
   }
   function blobPath(pts) {
     const n = pts.length;
@@ -159,7 +157,7 @@
 
     // mascot: fixed to its place on the bubble (top-right corner), moved by the same sucker field as the bubble
     const dmaxC = Math.hypot(BW / 2, restCy + BH / 2 - cy);
-    const [mx, my] = sucker(cx + BW / 2 - 50, restTop - 15, s, cx, cy, dmaxC);
+    const [mx, my] = vortex(cx + BW / 2 - 50, restTop - 15, s, cx, cy, dmaxC);
     const msc = Math.max(0.12, 1 - 0.88 * smooth01(s));          // shrinks as it is drawn in
     if (q > 0.02) {
       window.Voi.draw(ctx, { x: mx, y: my, s: msc, state: state === "idle" ? "idle" : state, t, level: Math.min(1, level * 9), look: [lookX, state === "listening" ? 0.1 : 0] });
