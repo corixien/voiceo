@@ -79,10 +79,18 @@ class Session {
       session_id: "",
     });
     if (this.wake) this.wake();
+    let apiError = null;
     for (;;) {
       const { value: msg, done } = await this.iter.next();
       if (done) throw new Error("Claude-Sitzung beendet");
+      // an API failure (expired login, rate limit...) arrives as an assistant message with `error`, and
+      // its text comes back in a `success` result with is_error set: never hand that text out as an answer
+      if (msg.type === "assistant" && msg.error) apiError = msg.error;
       if (msg.type === "result") {
+        if (msg.is_error || apiError) {
+          const why = apiError || msg.subtype || "unknown";
+          throw new Error(`${why}: ${(msg.result || (msg.errors && msg.errors.join("; ")) || "").trim()}`);
+        }
         if (msg.subtype === "success") return (msg.result || "").trim();
         throw new Error((msg.errors && msg.errors.join("; ")) || msg.subtype || "unbekannter Fehler");
       }

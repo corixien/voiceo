@@ -137,7 +137,7 @@ fn friendly(e: &str) -> String {
     let l = e.to_lowercase();
     if l.contains("429") || l.contains("rate limit") {
         "Claude: Limit erreicht, später erneut".into()
-    } else if l.contains("login") || l.contains("not logged in") || l.contains("authenticat") {
+    } else if l.contains("login") || l.contains("not logged in") || l.contains("authenticat") || l.contains("401") || l.contains("expired") {
         "Claude: nicht angemeldet (Einstellungen: Bei Claude anmelden)".into()
     } else if l.contains("exited with code") || l.contains("git-bash") {
         "Claude: Start fehlgeschlagen (Git for Windows und Anmeldung prüfen)".into()
@@ -188,5 +188,10 @@ pub fn cleanup(s: &Settings, system: &str, context: &str, text: &str) -> Result<
     chat.dictations += 1;
     chat.words += words;
     let out = reply["text"].as_str().unwrap_or("");
+    // an API error text must never be pasted as the dictation
+    if out.contains("API Error:") || out.contains("Please run /login") {
+        chat.dictations = 0;
+        return Err(friendly(out));
+    }
     Ok(groq::sanitize(out, text))
 }
