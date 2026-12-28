@@ -88,19 +88,20 @@
     const a = (i / BLOB_N) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
     return [Math.sign(c) * Math.pow(Math.abs(c), 0.3), Math.sign(sn) * Math.pow(Math.abs(sn), 0.3)];
   });
+  // Suction like a casting: the rubber-like bubble is drawn into the cutout. First its middle is pulled up
+  // into the hole as a tongue (the top edge leads, the sides stay round), then the whole shape shrinks into it.
+  const smooth01 = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
   function blobPoints(s, hx, hy, restCy) {
+    const pull = smooth01(s / 0.75);                              // tongue phase
+    const shrink = smooth01((s - 0.45) / 0.55);                   // gathering into the hole
     return BLOB_UV.map(([u, v]) => {
-      const rx = hx + u * BW / 2, ry = restCy + v * BH / 2;   // at rest
-      const dx = rx - hx, dy = ry - hy;
-      const r0 = Math.hypot(dx, dy), th0 = Math.atan2(dy, dx);
-      const lead = 1 + 0.9 * (-v);                             // top first, bottom trails: the shape stretches
-      let e = Math.min(1, s * lead);
-      e = e * e * (3 - 2 * e);
-      // the point travels on an arc around the camera hole: it curls round the cutout and drops into it
-      const side = u === 0 ? 0 : Math.sign(u);
-      const r = lerp(r0, cr * 0.6, e);
-      const th = th0 + side * 0.9 * Math.sin(Math.PI * e);
-      return [hx + r * Math.cos(th), hy + r * Math.sin(th)];
+      const x0 = hx + u * BW / 2, y0 = restCy + v * BH / 2;
+      const centre = Math.exp(-(u * u) / (2 * 0.22 * 0.22));       // the middle column is drawn up most
+      const lift = pull * (0.6 + 0.4 * (-v)) * centre;             // top edge leads
+      let x = hx + (x0 - hx) * (1 - 0.45 * lift);                 // the tongue narrows as it rises
+      let y = y0 + (hy - y0) * 0.85 * lift;
+      const k = 1 - 0.95 * shrink;                                 // then the whole shape goes into the hole
+      return [hx + (x - hx) * k, hy + (y - hy) * k];
     });
   }
   function blobPath(pts) {
